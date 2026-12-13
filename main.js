@@ -162,7 +162,7 @@ function makeScreen(id, param) {
     case 'forge': return ui.forge(profile);
     case 'log': return ui.log(profile);
     case 'record': return ui.detail(profile.history[param]);
-    case 'settings': return ui.settings(profile, !!game);
+    case 'settings': return ui.settings(profile);
     case 'challenge': return ui.challenge(profile);
     case 'pause': return ui.pause(game);
     case 'giveUp': return ui.confirmReturn(game);
@@ -185,7 +185,7 @@ function open(id, param, replace = false) {
   screen.hidden = false;
   if (replace && screen.firstElementChild) screen.firstElementChild.scrollTop = prior;
   if (id === 'choose') choiceStart = performance.now();
-  const chosen = screen.querySelector('.prime,.choice,[aria-pressed="true"],.bio.on') || screen.querySelector('button:not(.close):enabled,input') || screen.querySelector('button');
+  const chosen = screen.querySelector('.prime,.choice,[aria-pressed="true"],.bio.on,.level.on') || screen.querySelector('button:not(.close):enabled,input') || screen.querySelector('button');
   if (chosen) chosen.focus({ preventScroll: true });
   if (replace) screen.querySelector('.panel')?.getAnimations?.().forEach(a => a.finish());
 }
@@ -380,7 +380,7 @@ function act(name, raw) {
   const n = Number(raw);
   if (name !== 'audio' && name !== 'select' && name !== 'hero') sound.sound('click');
   switch (name) {
-    case 'start': start(); break;
+    case 'start': open('challenge'); break;
     case 'hero':
       if (profile.hero === raw) open('heroInfo'); else setHero(raw);
       break;
@@ -403,7 +403,7 @@ function act(name, raw) {
       break;
     }
     case 'difficulty':
-      if (n <= profile.highest) { profile.challenge = n; lobbyUpdate(); save(); toast(ui.difficultyNames[n] + ' 선택'); close(); }
+      if (n <= profile.highest) { profile.challenge = n; lobbyUpdate(); save(); start(); }
       break;
     case 'select':
       if (game && dialog === 'choose' && performance.now() - choiceStart > 175) {

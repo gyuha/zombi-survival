@@ -47,19 +47,19 @@ export function detail(r) {
     '<div class="note">Lv. ' + r.level + ' &nbsp; 획득 ' + coin(r.credits) + '</div>' + bookIcons(r.skills) + actionRow(btn('log', '목록으로')));
 }
 
-export function settings(v, active = false) {
+export function settings(v) {
   const row = (id, label) => '<label class="toggle"><span>' + label + '</span><input data-setting="' + id + '" type="checkbox" ' + (v.prefs[id] ? 'checked' : '') + '><i></i></label>';
   const range = (id, label) => '<label class="range"><span>' + label + '</span><input data-setting="' + id + '" type="range" min="0" max="100" value="' + v.prefs[id] + '"><output>' + v.prefs[id] + '%</output></label>';
   return panel('prefs', '환경 설정', '',
     '<div class="prefs-list">' + row('sound', '전체 소리') + range('music', '배경 음악') + range('fx', '효과음') + row('numbers', '피해량 표시') + row('shake', '화면 흔들림') + row('reduce', '광원과 연출 줄이기') + '</div>' +
-    (v.highest > 0 && !active ? btn('challenge', '오염 단계 · ' + difficultyNames[v.challenge]) : '') +
     '<p class="note">생존 기록과 설정은 이 브라우저에 자동 저장됩니다.</p>');
 }
 
 export function challenge(v) {
-  return panel('challenge', '오염 단계', '높은 오염 단계에서 탈출하면 다음 단계가 개방됩니다.',
+  return panel('challenge', '오염 단계 선택', '도전할 오염 단계를 선택하면 즉시 작전이 개시됩니다. 높은 단계에서 탈출하면 다음 단계가 개방됩니다.',
     '<div class="levels">' + difficultyNames.map((name, i) => '<button class="level ' + (v.challenge === i ? 'on' : '') + '" data-act="difficulty" data-id="' + i + '" ' + (v.highest < i ? 'disabled' : '') + '>' +
-      icon(v.highest < i ? 'lock' : 'biohazard') + '<div><h3>' + name + '</h3><p>' + phases[i].rule + (i ? '<br>감염체 체력 +' + phases[i].hp + '% · 공격력 +' + phases[i].dmg + '% · 속도 +' + phases[i].speed + '%' : '') + '</p></div><strong>' + (i ? '스크랩 +' + 35 * i + '%' : '기본 보급') + '</strong></button>').join('') + '</div>');
+      icon(v.highest < i ? 'lock' : 'biohazard') + '<div><h3>' + name + '</h3><p>' + phases[i].rule + (i ? '<br>감염체 체력 +' + phases[i].hp + '% · 공격력 +' + phases[i].dmg + '% · 속도 +' + phases[i].speed + '%' : '') + '</p></div><strong>' + (i ? '스크랩 +' + 35 * i + '%' : '기본 보급') + '</strong></button>').join('') + '</div>',
+    true, heroes[v.hero].title + ' ' + heroes[v.hero].name);
 }
 
 export function heroInfo(v) {
