@@ -40,7 +40,7 @@ tasks:
           node --check "$f"
         done
       - |
-        for f in index.html style.css art/ranger.jpg art/breaker.jpg art/ranger-steps.webp art/breaker-steps.webp art/ranger-legs.webp art/ranger-upper.webp art/breaker-legs.webp art/breaker-upper.webp art/spirits.webp art/leap.webp art/guardians.webp art/bosses.webp art/bosses-extra.webp; do
+        for f in index.html style.css art/ranger.jpg art/breaker.jpg art/ranger-steps.webp art/breaker-steps.webp art/ranger-legs.webp art/ranger-upper.webp art/breaker-legs.webp art/breaker-upper.webp art/dog-walk.webp art/spirits.webp art/leap.webp art/guardians.webp art/bosses.webp art/bosses-extra.webp; do
           test -f "$f" || { echo "누락된 파일: $f" >&2; exit 1; }
         done
         echo "모든 JS 문법 및 에셋 확인 완료"

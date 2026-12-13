@@ -74,6 +74,7 @@ export class Painter {
       face: 1, upLean: 0, sx: 1, sy: 1, lx: 0, ly: 0,
       walkAmt: 0, ghosts: []
     };
+    this.dogAnim = { x: 0, y: 0, phase: 0, idx: 0, prevIdx: 0, blend: 1, moving: false };
     this.flashes = {};
     for (const key of Object.keys(this.rects)) {
       if (!this.art[key]) continue;
@@ -213,7 +214,7 @@ export class Painter {
     objects.push(run.dog);
     objects.sort((a, b) => a.y - b.y);
     for (const e of objects) {
-      if (e === run.dog) this.familiar(run);
+      if (e === run.dog) this.familiar(run, dt);
       else this.monster(e, run);
     }
 
@@ -410,15 +411,50 @@ export class Painter {
     c.restore();
   }
 
-  familiar(run) {
+  familiar(run, dt = 0.016) {
     const e = run.dog, jump = e.leap > 0, h = sin(e.leap / 0.25 * PI);
-    const trot = sin(e.t * 10);
-    const bob = jump ? h * 36 : abs(trot) * 4.5;
-    const rot = jump ? e.face * (0.22 - (1 - e.leap / 0.25) * 0.44) : trot * 0.08;
-    const sx = jump ? 1.12 - h * 0.06 : 1 + cos(e.t * 20) * 0.035;
-    const sy = jump ? 0.92 + h * 0.14 : 1 - cos(e.t * 20) * 0.035;
-    this.shadow(e.x, e.y + 8, 22 * (1 - h * 0.28));
-    this.sprite(jump ? 'leap' : 'spirits', 5, e.x, e.y + 12 - bob, 64, e.face, 0, { rot, sx, sy });
+    const da = this.dogAnim;
+    const distMoved = hypot(e.x - da.x, e.y - da.y);
+    da.x = e.x;
+    da.y = e.y;
+    const speed = dt > 0 ? distMoved / dt : 0;
+    const moving = !jump && (speed > 22 || run.p.moving);
+
+    if (moving) {
+      // 실제 이동 속도에 비례해 10프레임 3관절 사족 보행 사이클 진행
+      const rate = clamp(speed / 16, 11, 18);
+      da.phase = (da.phase + dt * rate) % 10;
+    }
+    const idx = Math.floor(da.phase) % 10;
+    if (idx !== da.idx) {
+      da.prevIdx = da.idx;
+      da.idx = idx;
+      da.blend = 0;
+    }
+    da.blend = min(1, da.blend + dt / 0.042);
+    const ease = da.blend * da.blend * (3 - 2 * da.blend);
+
+    this.shadow(e.x, e.y + 8, 23 * (1 - h * 0.28));
+    if (jump) {
+      const rot = e.face * (0.22 - (1 - e.leap / 0.25) * 0.44);
+      this.sprite('leap', 5, e.x, e.y + 12 - h * 36, 66, e.face, 0, { rot, sx: 1.1 - h * 0.05, sy: 0.94 + h * 0.12 });
+    } else if (moving) {
+      const c = this.ctx;
+      const opt = { byHeight: true };
+      c.save();
+      if (ease < 0.99 && da.prevIdx !== da.idx) {
+        c.globalAlpha = 1 - ease;
+        this.sprite('dog-walk', da.prevIdx, e.x, e.y + 14, 62, e.face, 0, opt);
+        c.globalAlpha = ease;
+        this.sprite('dog-walk', da.idx, e.x, e.y + 14, 62, e.face, 0, opt);
+      } else {
+        this.sprite('dog-walk', da.idx, e.x, e.y + 14, 62, e.face, 0, opt);
+      }
+      c.restore();
+    } else {
+      const breath = sin(e.t * 3.8) * 0.02;
+      this.sprite('spirits', 5, e.x, e.y + 12, 62, e.face, 0, { byHeight: true, sx: 1 - breath * 0.5, sy: 1 + breath });
+    }
   }
 
   player(run, dt = 0.016) {
