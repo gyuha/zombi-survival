@@ -489,34 +489,10 @@ function drawBossOrElite(c, idx, isBoss) {
   c.restore();
 }
 
-export function generateAssets() {
-  const ranger = buildSheet(3, 2, 160, 160, (c, i) => drawSurvivor(c, i, true));
-  const breaker = buildSheet(3, 2, 160, 160, (c, i) => drawSurvivor(c, i, false));
-  const spirits = buildSheet(3, 2, 160, 160, (c, i) => drawMob(c, i, false));
-  const leap = buildSheet(3, 2, 160, 160, (c, i) => drawMob(c, i, true));
-  const guardians = buildSheet(3, 2, 190, 190, (c, i) => drawBossOrElite(c, i, false));
-  const bosses = buildSheet(3, 2, 230, 230, (c, i) => drawBossOrElite(c, i, true));
-
-  const rects = {
-    'ranger-steps': ranger.rects,
-    'breaker-steps': breaker.rects,
-    spirits: spirits.rects,
-    leap: leap.rects,
-    guardians: guardians.rects,
-    bosses: bosses.rects,
-  };
-
-  const assets = {
-    'ranger-steps': ranger.canvas,
-    'breaker-steps': breaker.canvas,
-    spirits: spirits.canvas,
-    leap: leap.canvas,
-    guardians: guardians.canvas,
-    bosses: bosses.canvas,
+export function buildMaps() {
+  return {
     'map-0': buildMap(0),
     'map-1': buildMap(1),
     'map-2': buildMap(2),
   };
-
-  return { assets, rects };
 }

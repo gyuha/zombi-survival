@@ -1,6 +1,7 @@
 import { W, H, TAU, seedRandom } from './engine.js';
 import { clamp, areas } from './book.js';
-import { generateAssets } from './sprites.js';
+import { rects } from './atlas.js';
+import { buildMaps } from './sprites.js';
 
 const { min, max, cos, sin, atan2, hypot, pow, abs, PI } = Math;
 const halfPi = PI * 0.5;
@@ -34,7 +35,15 @@ function crystal(c, x, y, w, h, col) {
 }
 
 export async function preloadArt() {
-  return generateAssets();
+  const sheetNames = Object.keys(rects);
+  const loaded = await Promise.all(sheetNames.map(name => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve([name, img]);
+    img.onerror = () => reject(new Error('스프라이트 로드 실패: ' + name));
+    img.src = 'art/' + name + '.webp';
+  })));
+  const assets = { ...Object.fromEntries(loaded), ...buildMaps() };
+  return { assets, rects };
 }
 
 function surface(w, h) {
@@ -378,7 +387,7 @@ export class Painter {
   familiar(run) {
     const e = run.dog, jump = e.leap > 0, h = sin(e.leap / 0.25 * PI);
     this.shadow(e.x, e.y + 8, 22);
-    this.sprite(jump || sin(e.t * 11) > 0.58 ? 'leap' : 'spirits', 5, e.x, e.y + 12 - h * 35 - abs(sin(e.t * 8)) * 2, 78, e.face);
+    this.sprite(jump || sin(e.t * 11) > 0.58 ? 'leap' : 'spirits', 5, e.x, e.y + 12 - h * 35 - abs(sin(e.t * 8)) * 2, 64, e.face);
   }
 
   player(run) {
