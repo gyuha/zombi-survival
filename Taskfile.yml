@@ -1,0 +1,61 @@
+version: '3'
+
+vars:
+  HOST: '{{.HOST | default "127.0.0.1"}}'
+  PORT: '{{.PORT | default "8765"}}'
+  DIST_DIR: dist
+
+tasks:
+  default:
+    desc: 사용 가능한 태스크 목록 표시
+    silent: true
+    cmds:
+      - task --list
+
+  dev:
+    aliases: [serve, start]
+    desc: 로컬 개발 서버 실행 (기본 http://127.0.0.1:8765)
+    cmds:
+      - echo "사선 · DEADLINE 실행 중 -> http://{{.HOST}}:{{.PORT}}"
+      - python3 -m http.server {{.PORT}} --bind {{.HOST}}
+
+  open:
+    desc: 기본 브라우저에서 게임 열기
+    cmds:
+      - |
+        URL="http://{{.HOST}}:{{.PORT}}"
+        if command -v open >/dev/null 2>&1; then
+          open "$URL"
+        elif command -v xdg-open >/dev/null 2>&1; then
+          xdg-open "$URL"
+        else
+          echo "브라우저에서 직접 열어 주세요: $URL"
+        fi
+
+  check:
+    desc: JS 모듈 문법 검사 및 에셋 무결성 확인
+    cmds:
+      - |
+        for f in *.js; do
+          node --check "$f"
+        done
+      - |
+        for f in index.html style.css art/ranger.jpg art/breaker.jpg art/ranger-steps.webp art/breaker-steps.webp art/ranger-legs.webp art/ranger-upper.webp art/breaker-legs.webp art/breaker-upper.webp art/spirits.webp art/leap.webp art/guardians.webp art/bosses.webp; do
+          test -f "$f" || { echo "누락된 파일: $f" >&2; exit 1; }
+        done
+        echo "모든 JS 문법 및 에셋 확인 완료"
+
+  build:
+    desc: 배포용 정적 파일 번들 생성 (dist/)
+    deps: [check]
+    cmds:
+      - rm -rf {{.DIST_DIR}}
+      - mkdir -p {{.DIST_DIR}}/art
+      - cp index.html style.css *.js {{.DIST_DIR}}/
+      - cp art/*.jpg art/*.webp {{.DIST_DIR}}/art/
+      - echo "배포 번들 생성 완료 -> {{.DIST_DIR}}/"
+
+  clean:
+    desc: 빌드 산출물(dist/) 삭제
+    cmds:
+      - rm -rf {{.DIST_DIR}}

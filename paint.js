@@ -69,8 +69,9 @@ export class Painter {
       x: this.rng() * W, y: this.rng() * H, s: this.rng() * 1.5 + 0.32, a: this.rng() * TAU, big: i % 5 === 2
     }));
     this.pAnim = {
-      idx: 0, prevIdx: 0, blend: 1,
-      face: 1, lean: 0, sx: 1, sy: 1, lx: 0, ly: 0,
+      legIdx: 0, prevLegIdx: 0, legBlend: 1, walkPhase: 0,
+      upIdx: 0, prevUpIdx: 0, upBlend: 1,
+      face: 1, upLean: 0, sx: 1, sy: 1, lx: 0, ly: 0,
       walkAmt: 0, ghosts: []
     };
     this.flashes = {};
@@ -149,16 +150,17 @@ export class Painter {
     const c = this.ctx, [sx, sy, sw, sh] = this.rects[sheet][i];
     const ratio = opt?.byHeight ? (size / sh) : (size / max(sw, sh));
     const w = ratio * sw, h = ratio * sh;
+    const py = (opt?.pivotY ?? 0) * h;
     c.save();
-    c.translate(x, bottom);
+    c.translate(x, bottom - py);
     if (opt?.rot) c.rotate(opt.rot);
     const scaleX = (opt?.sx ?? 1) * face;
     const scaleY = opt?.sy ?? 1;
     if (scaleX !== 1 || scaleY !== 1) c.scale(scaleX, scaleY);
-    c.drawImage(this.art[sheet], sx, sy, sw, sh, -w * 0.5, -h, w, h);
+    c.drawImage(this.art[sheet], sx, sy, sw, sh, -w * 0.5, -h + py, w, h);
     if (flash > 0) {
       c.globalAlpha *= flash;
-      c.drawImage(this.flashes[sheet], sx, sy, sw, sh, -w * 0.5, -h, w, h);
+      c.drawImage(this.flashes[sheet], sx, sy, sw, sh, -w * 0.5, -h + py, w, h);
     }
     c.restore();
   }
@@ -437,162 +439,168 @@ export class Painter {
 
     const walking = p.moving && run.mode === 'battle';
     st.walkAmt = mix(st.walkAmt, walking ? 1 : 0, min(1, dt * 14));
-    const step = p.walk * 12.5;
-    const strideSin = sin(step);
-    const strideCos = cos(step);
-
-    // 4단계 걷기/공격/회피 프레임 결정 (일관된 키 높이 기준)
-    let index = walking ? (strideSin >= 0 ? 1 : 2) : 0;
-    let attackU = 0;
-    const attacking = p.anim > 0 && p.animTotal > 0;
-    if (attacking) {
-      attackU = clamp(1 - p.anim / p.animTotal, 0, 1);
-      index = attackU < 0.24 ? 3 : attackU < 0.82 ? 4 : 0;
-    }
-    if (p.dash > 0) index = 5;
-    if (p.cast > 0.16) index = p.cast > 0.45 ? 3 : 4;
-
-    // 프레임 전환 시 부드러운 크로스페이드 (약 70ms)
-    if (index !== st.idx) {
-      st.prevIdx = st.idx;
-      st.idx = index;
-      st.blend = 0;
-    }
-    const blendDur = (attacking || p.dash > 0) ? 0.045 : 0.085;
-    st.blend = min(1, st.blend + dt / blendDur);
-    // Smoothstep 이징
-    const ease = st.blend * st.blend * (3 - 2 * st.blend);
 
     // 방향 전환 시 종이처럼 얇아지지 않도록 즉시 반전하되 살짝 탄성 스쿼시만 적용
     if (st.face !== p.face) {
       st.face = p.face;
-      st.sx = 0.84;
-      st.sy = 1.08;
+      st.sx = 0.9;
+      st.sy = 1.04;
     }
     const drawFace = p.face;
 
-    // 연속적인 스쿼시·스트레치, 기울기, 공격 돌진(런지) 계산
-    let targetLean = 0;
+    // 1) 하체(다리) 애니메이션: 상체와 방향을 동일하게 고정하고 이동 중 8프레임 걷기 유지
+    if (walking) {
+      st.walkPhase = (st.walkPhase + dt * 11.5) % 8;
+    }
+    const legIdx = walking ? (Math.floor(st.walkPhase) % 8) + 1 : 0;
+    if (legIdx !== st.legIdx) {
+      st.prevLegIdx = st.legIdx;
+      st.legIdx = legIdx;
+      st.legBlend = 0;
+    }
+    st.legBlend = min(1, st.legBlend + dt / 0.045);
+    const legEase = st.legBlend * st.legBlend * (3 - 2 * st.legBlend);
+
+    // 2) 상체(몸통+팔+무기) 애니메이션: 하체와 한 몸처럼 밀착된 상태로 공격 모션 재생
+    let attackU = 0;
+    const attacking = p.anim > 0 && p.animTotal > 0;
+    let upIdx = 0;
+    if (attacking) {
+      attackU = clamp(1 - p.anim / p.animTotal, 0, 1);
+      upIdx = attackU < 0.24 ? 1 : attackU < 0.84 ? 2 : 0;
+    } else if (p.cast > 0.16) {
+      upIdx = p.cast > 0.45 ? 1 : 2;
+    }
+    if (upIdx !== st.upIdx) {
+      st.prevUpIdx = st.upIdx;
+      st.upIdx = upIdx;
+      st.upBlend = 0;
+    }
+    st.upBlend = min(1, st.upBlend + dt / (attacking ? 0.038 : 0.065));
+    const upEase = st.upBlend * st.upBlend * (3 - 2 * st.upBlend);
+
+    // 상·하체가 분리되지 않도록 이동/공격 런지(lx, ly)는 전신에 공통 적용, 상체 기울기는 허리 축에서 절제되게 적용
+    let targetUpLean = walking ? p.face * 0.035 : 0;
     let targetSx = 1;
     let targetSy = 1;
     let targetLx = 0;
     let targetLy = 0;
-    let bob = sin(run.elapsed * 3.2) * 1.6 * (1 - st.walkAmt);
 
-    // 부드러운 달리기 사이클 (발 디딤 스쿼시 → 도약 스트레치 → 착지)
-    if (st.walkAmt > 0.01) {
-      const bounce = abs(strideSin); // 0(착지) ~ 1(도약 정점)
-      bob += bounce * 7.5 * st.walkAmt;
-      const moveLean = p.dx * 0.11 + strideSin * 0.055;
-      targetLean += moveLean * st.walkAmt;
-      const sqAmt = (bounce - 0.45) * 0.11 * st.walkAmt;
-      targetSx *= 1 - sqAmt * 0.8;
-      targetSy *= 1 + sqAmt;
-      targetLx += strideCos * 2.2 * st.walkAmt;
-    }
-
-    // 부드러운 3단계 공격 모션 커브 (예비동작 → 전방 돌진 타격 → 감속 회수)
     if (attacking) {
       const aimX = cos(p.aim), aimY = sin(p.aim);
-      const fin = p.step === 3 ? 1.25 : 1;
+      const fin = p.step === 3 ? 1.15 : 1;
       if (attackU < 0.24) {
-        // 예비동작(윈드업): 뒤로 당기며 압축
         const w = attackU / 0.24;
         const ew = w * w;
-        targetLean = -p.face * 0.18 * ew * fin;
-        targetSx = 1 - 0.07 * ew;
-        targetSy = 1 + 0.06 * ew;
-        targetLx = -aimX * 8 * ew;
-        targetLy = -aimY * 5 * ew;
-      } else if (attackU < 0.56) {
-        // 타격(스윙): 목표 방향으로 강하게 뻗으며 스냅
-        const s = (attackU - 0.24) / 0.32;
+        targetUpLean = -p.face * 0.055 * ew * fin;
+        targetLx = -aimX * 3 * ew;
+        targetLy = -aimY * 2 * ew;
+      } else if (attackU < 0.58) {
+        const s = (attackU - 0.24) / 0.34;
         const es = 1 - pow(1 - s, 3);
         const snap = sin(s * PI);
-        targetLean = p.face * (0.21 * es * fin);
-        targetSx = 1 + 0.14 * snap * fin;
-        targetSy = 1 - 0.09 * snap;
-        targetLx = aimX * (15 * es * fin);
-        targetLy = aimY * (9 * es * fin);
+        targetUpLean = p.face * 0.065 * es * fin;
+        targetSx = 1 + 0.05 * snap * fin;
+        targetSy = 1 - 0.03 * snap;
+        targetLx = aimX * (6 * es * fin);
+        targetLy = aimY * (3.5 * es * fin);
       } else {
-        // 회수(팔로스루): 자연스럽게 복귀
-        const r = (attackU - 0.56) / 0.44;
+        const r = (attackU - 0.58) / 0.42;
         const er = 1 - r * r * (3 - 2 * r);
-        targetLean = p.face * 0.16 * er * fin;
-        targetSx = 1 + 0.05 * er;
-        targetSy = 1 - 0.03 * er;
-        targetLx = aimX * 12 * er * fin;
-        targetLy = aimY * 7 * er * fin;
+        targetUpLean = p.face * 0.045 * er * fin;
+        targetLx = aimX * 4 * er * fin;
+        targetLy = aimY * 2.5 * er * fin;
       }
-    } else if (p.dash > 0) {
-      targetLean = p.face * 0.26;
-      targetSx = 1.18;
-      targetSy = 0.86;
     } else if (p.cast > 0.1) {
-      const pulse = sin(run.elapsed * 26) * 0.05;
-      targetSx = 1.06 + pulse;
-      targetSy = 1.06 - pulse;
-    } else if (st.walkAmt < 0.05) {
-      // 대기 호흡
-      const breath = sin(run.elapsed * 3.2) * 0.022;
-      targetSx = 1 - breath * 0.7;
+      const pulse = sin(run.elapsed * 26) * 0.04;
+      targetSx = 1.04 + pulse;
+      targetSy = 1.04 - pulse;
+    } else if (!walking) {
+      const breath = sin(run.elapsed * 3.2) * 0.015;
+      targetSx = 1 - breath * 0.5;
       targetSy = 1 + breath;
     }
 
-    st.lean = mix(st.lean, targetLean, attacking ? kFast : k);
+    st.upLean = mix(st.upLean, targetUpLean, attacking ? kFast : k);
     st.sx = mix(st.sx, targetSx, attacking ? kFast : k);
     st.sy = mix(st.sy, targetSy, attacking ? kFast : k);
     st.lx = mix(st.lx, targetLx, attacking ? kFast : k);
     st.ly = mix(st.ly, targetLy, attacking ? kFast : k);
 
-    // 공격 타격 구간 잔상(모션 블러 고스트) 업데이트
+    // 하체 8프레임의 골반 상하 리듬에 상체를 정확히 고정 동기화
+    const legPhaseRad = walking ? (st.walkPhase * (TAU / 8)) : 0;
+    const cellH = 114; // 360x380 정규화 셀 높이
+    const hipBob = walking ? (-11 * abs(cos(legPhaseRad)) * (cellH / 380)) : (sin(run.elapsed * 3.2) * 1.1);
+
+    const bodyX = x + st.lx;
+    const bodyBottom = y + 32 + st.ly;
+
+    // 공격 타격 구간 상체 잔상 업데이트
     for (const g of st.ghosts) g.age += dt;
     st.ghosts = st.ghosts.filter(g => g.age < g.life);
     if (attacking && attackU > 0.22 && attackU < 0.52 && st.ghosts.length < 3) {
       const lastG = st.ghosts[st.ghosts.length - 1];
       if (!lastG || lastG.age > 0.032) {
         st.ghosts.push({
-          idx: st.idx, x: x + st.lx, y: y + 28 - bob + st.ly,
-          face: drawFace, rot: st.lean, sx: st.sx, sy: st.sy, age: 0, life: 0.11
+          idx: st.upIdx, x: bodyX, y: bodyBottom + hipBob,
+          face: drawFace, rot: st.upLean, sx: st.sx, sy: st.sy, age: 0, life: 0.095
         });
       }
     }
 
-    const sheet = run.heroId + '-steps';
-    const baseHeight = 96; // 모든 포즈의 키(높이)를 일정하게 유지해 크기 튐 제거
-    const drawX = x + st.lx;
-    const drawBottom = y + 28 - bob + st.ly;
+    const legsSheet = run.heroId + '-legs';
+    const upperSheet = run.heroId + '-upper';
     const flash = p.hit > 0.22 ? 0.55 : 0;
     const ghost = p.immune > 0 && !p.dash && !p.cast && p.hit > 0;
+    const baseAlpha = ghost ? (0.73 + 0.22 * sin(run.elapsed * 58)) : 1;
 
     c.save();
-    // 공격 잔상 먼저 그리기
-    for (const g of st.ghosts) {
-      c.save();
-      c.globalAlpha = (1 - g.age / g.life) * 0.28;
-      this.sprite(sheet, g.idx, g.x, g.y, baseHeight, g.face, 0.35, {
-        byHeight: true, rot: g.rot, sx: g.sx, sy: g.sy
-      });
-      c.restore();
-    }
-
-    const baseAlpha = ghost ? (0.73 + 0.22 * sin(run.elapsed * 58)) : 1;
     if (run.mode === 'fallen') {
       c.translate(x, y);
       c.rotate(-p.face * min(1, 0.82 - run.delay) * 1.48);
       c.translate(-x, -y);
     }
 
-    const spriteOpt = { byHeight: true, rot: st.lean, sx: st.sx, sy: st.sy };
-    if (ease < 0.99 && st.prevIdx !== st.idx) {
-      // 이전 포즈와 새 포즈 부드럽게 크로스페이드
-      c.globalAlpha = baseAlpha * (1 - ease);
-      this.sprite(sheet, st.prevIdx, drawX, drawBottom, baseHeight, drawFace, flash, spriteOpt);
-      c.globalAlpha = baseAlpha * ease;
-      this.sprite(sheet, st.idx, drawX, drawBottom, baseHeight, drawFace, flash, spriteOpt);
-    } else {
+    if (p.dash > 0) {
       c.globalAlpha = baseAlpha;
-      this.sprite(sheet, st.idx, drawX, drawBottom, baseHeight, drawFace, flash, spriteOpt);
+      this.sprite(run.heroId + '-steps', 5, x, y + 28, 96, drawFace, flash, {
+        byHeight: true, rot: p.face * 0.24, sx: 1.15, sy: 0.88
+      });
+    } else {
+      // [Layer 1] 하체 — 전신 공통 좌표(bodyX, bodyBottom) 및 동일 방향(drawFace) 고정
+      const legOpt = { byHeight: true, sx: st.sx, sy: st.sy };
+      if (legEase < 0.99 && st.prevLegIdx !== st.legIdx) {
+        c.globalAlpha = baseAlpha * (1 - legEase);
+        this.sprite(legsSheet, st.prevLegIdx, bodyX, bodyBottom, cellH, drawFace, flash, legOpt);
+        c.globalAlpha = baseAlpha * legEase;
+        this.sprite(legsSheet, st.legIdx, bodyX, bodyBottom, cellH, drawFace, flash, legOpt);
+      } else {
+        c.globalAlpha = baseAlpha;
+        this.sprite(legsSheet, st.legIdx, bodyX, bodyBottom, cellH, drawFace, flash, legOpt);
+      }
+
+      // [Layer 2] 상체 공격 잔상
+      for (const g of st.ghosts) {
+        c.save();
+        c.globalAlpha = (1 - g.age / g.life) * 0.24;
+        this.sprite(upperSheet, g.idx, g.x, g.y, cellH, g.face, 0.35, {
+          byHeight: true, pivotY: 0.442, rot: g.rot, sx: g.sx, sy: g.sy
+        });
+        c.restore();
+      }
+
+      // [Layer 3] 상체 — 하체와 정확히 같은 X, 골반 높이 동기화 + 옷자락으로 연결부 덮음
+      const upBottom = bodyBottom + hipBob;
+      const upOpt = { byHeight: true, pivotY: 0.442, rot: st.upLean, sx: st.sx, sy: st.sy };
+      if (upEase < 0.99 && st.prevUpIdx !== st.upIdx) {
+        c.globalAlpha = baseAlpha * (1 - upEase);
+        this.sprite(upperSheet, st.prevUpIdx, bodyX, upBottom, cellH, drawFace, flash, upOpt);
+        c.globalAlpha = baseAlpha * upEase;
+        this.sprite(upperSheet, st.upIdx, bodyX, upBottom, cellH, drawFace, flash, upOpt);
+      } else {
+        c.globalAlpha = baseAlpha;
+        this.sprite(upperSheet, st.upIdx, bodyX, upBottom, cellH, drawFace, flash, upOpt);
+      }
     }
     c.restore();
 
