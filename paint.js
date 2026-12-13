@@ -68,6 +68,11 @@ export class Painter {
     this.dust = Array.from({ length: 93 }, (_, i) => ({
       x: this.rng() * W, y: this.rng() * H, s: this.rng() * 1.5 + 0.32, a: this.rng() * TAU, big: i % 5 === 2
     }));
+    this.pAnim = {
+      idx: 0, prevIdx: 0, blend: 1,
+      face: 1, lean: 0, sx: 1, sy: 1, lx: 0, ly: 0,
+      walkAmt: 0, ghosts: []
+    };
     this.flashes = {};
     for (const key of Object.keys(this.rects)) {
       if (!this.art[key]) continue;
@@ -140,11 +145,16 @@ export class Painter {
     c.globalAlpha = op;
   }
 
-  sprite(sheet, i, x, bottom, size, face = 1, flash = 0) {
-    const c = this.ctx, [sx, sy, sw, sh] = this.rects[sheet][i], ratio = size / max(sw, sh), w = ratio * sw, h = ratio * sh;
+  sprite(sheet, i, x, bottom, size, face = 1, flash = 0, opt = null) {
+    const c = this.ctx, [sx, sy, sw, sh] = this.rects[sheet][i];
+    const ratio = opt?.byHeight ? (size / sh) : (size / max(sw, sh));
+    const w = ratio * sw, h = ratio * sh;
     c.save();
     c.translate(x, bottom);
-    if (face < 0) c.scale(-1, 1);
+    if (opt?.rot) c.rotate(opt.rot);
+    const scaleX = (opt?.sx ?? 1) * face;
+    const scaleY = opt?.sy ?? 1;
+    if (scaleX !== 1 || scaleY !== 1) c.scale(scaleX, scaleY);
     c.drawImage(this.art[sheet], sx, sy, sw, sh, -w * 0.5, -h, w, h);
     if (flash > 0) {
       c.globalAlpha *= flash;
@@ -216,7 +226,7 @@ export class Painter {
       c.restore();
     }
 
-    this.player(run);
+    this.player(run, dt);
 
     // 소이 드론 궤도
     for (const orb of run.orbits) {
@@ -355,8 +365,13 @@ export class Painter {
     const index = (e.boss || e.elite) ? (alt ? 3 : 0) + m : e.kind;
     let size = e.size;
     const floaty = e.kind === 3 || ((e.boss || e.elite) && m === 2);
-    const bob = floaty ? sin(run.elapsed * 5 + e.uid) * 4 : abs(sin(e.walk)) * (e.ice > 0 ? 0 : e.boss ? 3.6 : 3.2);
+    const frozen = e.ice > 0;
+    const walkWave = frozen ? 0 : sin(e.walk);
+    const bob = floaty ? sin(run.elapsed * 5 + e.uid) * 4 : abs(walkWave) * (e.boss ? 4.2 : 3.8);
     const bottom = e.y + size * (e.boss ? 0.29 : 0.32) - bob;
+    const tilt = frozen ? 0 : (e.charge > 0 ? e.face * 0.16 : walkWave * (e.boss ? 0.045 : 0.075));
+    const stretch = frozen ? 0 : sin(e.walk * 2) * (e.boss ? 0.025 : 0.04);
+    const windScale = e.attack ? 1 + (1 - e.attack.time / e.attack.total) * 0.09 : 1;
 
     c.save();
     if (e.spawn > 0) {
@@ -367,7 +382,11 @@ export class Painter {
     this.shadow(e.x, e.y + size * 0.26, size * 0.45);
     if (e.elite || e.boss) this.glow(e.x, e.y - 10, size * 0.79, e.elite ? '#ffad30' : areas[m].color, 0.33);
     if (e.attack && e.attack.time < 0.24) this.glow(e.x, e.y, size * 0.8, '#ff361e', 0.69);
-    this.sprite(sheet, index, e.x, bottom, size, e.face, min(1, e.flash * 7.5));
+    this.sprite(sheet, index, e.x, bottom, size, e.face, min(1, e.flash * 7.5), {
+      rot: tilt,
+      sx: (1 - stretch * 0.7) * windScale,
+      sy: (1 + stretch) * windScale
+    });
     if (e.ice > 0) {
       this.glow(e.x, e.y, e.r * 2.37, '#3ac4ff', 0.81);
       crystal(c, e.x, e.y - e.r * 0.42, e.r * 0.84, e.r * 1.96, '#95e8ff76');
@@ -386,12 +405,21 @@ export class Painter {
 
   familiar(run) {
     const e = run.dog, jump = e.leap > 0, h = sin(e.leap / 0.25 * PI);
-    this.shadow(e.x, e.y + 8, 22);
-    this.sprite(jump || sin(e.t * 11) > 0.58 ? 'leap' : 'spirits', 5, e.x, e.y + 12 - h * 35 - abs(sin(e.t * 8)) * 2, 64, e.face);
+    const trot = sin(e.t * 10);
+    const bob = jump ? h * 36 : abs(trot) * 4.5;
+    const rot = jump ? e.face * (0.22 - (1 - e.leap / 0.25) * 0.44) : trot * 0.08;
+    const sx = jump ? 1.12 - h * 0.06 : 1 + cos(e.t * 20) * 0.035;
+    const sy = jump ? 0.92 + h * 0.14 : 1 - cos(e.t * 20) * 0.035;
+    this.shadow(e.x, e.y + 8, 22 * (1 - h * 0.28));
+    this.sprite(jump ? 'leap' : 'spirits', 5, e.x, e.y + 12 - bob, 64, e.face, 0, { rot, sx, sy });
   }
 
-  player(run) {
+  player(run, dt = 0.016) {
     const c = this.ctx, p = run.p, h = run.hero, x = p.x, y = p.y;
+    const st = this.pAnim;
+    const k = min(1, dt * 18);
+    const kFast = min(1, dt * 26);
+
     this.shadow(x, y + 23, 43);
     c.save();
     c.translate(x, y + 18);
@@ -408,23 +436,164 @@ export class Painter {
     c.restore();
 
     const walking = p.moving && run.mode === 'battle';
-    const step = p.walk * 14;
-    let index = walking ? (sin(step) > 0 ? 1 : 2) : 0;
-    if (p.anim > 0) index = p.anim > p.animTotal * 0.74 ? 3 : p.anim > p.animTotal * 0.19 ? 4 : 0;
+    st.walkAmt = mix(st.walkAmt, walking ? 1 : 0, min(1, dt * 14));
+    const step = p.walk * 12.5;
+    const strideSin = sin(step);
+    const strideCos = cos(step);
+
+    // 4단계 걷기/공격/회피 프레임 결정 (일관된 키 높이 기준)
+    let index = walking ? (strideSin >= 0 ? 1 : 2) : 0;
+    let attackU = 0;
+    const attacking = p.anim > 0 && p.animTotal > 0;
+    if (attacking) {
+      attackU = clamp(1 - p.anim / p.animTotal, 0, 1);
+      index = attackU < 0.24 ? 3 : attackU < 0.82 ? 4 : 0;
+    }
     if (p.dash > 0) index = 5;
     if (p.cast > 0.16) index = p.cast > 0.45 ? 3 : 4;
-    const size = [104, 106, 106, 110, 124, 116][index], off = [0, -8, -8, 0, 4, -8][index];
+
+    // 프레임 전환 시 부드러운 크로스페이드 (약 70ms)
+    if (index !== st.idx) {
+      st.prevIdx = st.idx;
+      st.idx = index;
+      st.blend = 0;
+    }
+    const blendDur = (attacking || p.dash > 0) ? 0.045 : 0.085;
+    st.blend = min(1, st.blend + dt / blendDur);
+    // Smoothstep 이징
+    const ease = st.blend * st.blend * (3 - 2 * st.blend);
+
+    // 방향 전환 시 종이처럼 얇아지지 않도록 즉시 반전하되 살짝 탄성 스쿼시만 적용
+    if (st.face !== p.face) {
+      st.face = p.face;
+      st.sx = 0.84;
+      st.sy = 1.08;
+    }
+    const drawFace = p.face;
+
+    // 연속적인 스쿼시·스트레치, 기울기, 공격 돌진(런지) 계산
+    let targetLean = 0;
+    let targetSx = 1;
+    let targetSy = 1;
+    let targetLx = 0;
+    let targetLy = 0;
+    let bob = sin(run.elapsed * 3.2) * 1.6 * (1 - st.walkAmt);
+
+    // 부드러운 달리기 사이클 (발 디딤 스쿼시 → 도약 스트레치 → 착지)
+    if (st.walkAmt > 0.01) {
+      const bounce = abs(strideSin); // 0(착지) ~ 1(도약 정점)
+      bob += bounce * 7.5 * st.walkAmt;
+      const moveLean = p.dx * 0.11 + strideSin * 0.055;
+      targetLean += moveLean * st.walkAmt;
+      const sqAmt = (bounce - 0.45) * 0.11 * st.walkAmt;
+      targetSx *= 1 - sqAmt * 0.8;
+      targetSy *= 1 + sqAmt;
+      targetLx += strideCos * 2.2 * st.walkAmt;
+    }
+
+    // 부드러운 3단계 공격 모션 커브 (예비동작 → 전방 돌진 타격 → 감속 회수)
+    if (attacking) {
+      const aimX = cos(p.aim), aimY = sin(p.aim);
+      const fin = p.step === 3 ? 1.25 : 1;
+      if (attackU < 0.24) {
+        // 예비동작(윈드업): 뒤로 당기며 압축
+        const w = attackU / 0.24;
+        const ew = w * w;
+        targetLean = -p.face * 0.18 * ew * fin;
+        targetSx = 1 - 0.07 * ew;
+        targetSy = 1 + 0.06 * ew;
+        targetLx = -aimX * 8 * ew;
+        targetLy = -aimY * 5 * ew;
+      } else if (attackU < 0.56) {
+        // 타격(스윙): 목표 방향으로 강하게 뻗으며 스냅
+        const s = (attackU - 0.24) / 0.32;
+        const es = 1 - pow(1 - s, 3);
+        const snap = sin(s * PI);
+        targetLean = p.face * (0.21 * es * fin);
+        targetSx = 1 + 0.14 * snap * fin;
+        targetSy = 1 - 0.09 * snap;
+        targetLx = aimX * (15 * es * fin);
+        targetLy = aimY * (9 * es * fin);
+      } else {
+        // 회수(팔로스루): 자연스럽게 복귀
+        const r = (attackU - 0.56) / 0.44;
+        const er = 1 - r * r * (3 - 2 * r);
+        targetLean = p.face * 0.16 * er * fin;
+        targetSx = 1 + 0.05 * er;
+        targetSy = 1 - 0.03 * er;
+        targetLx = aimX * 12 * er * fin;
+        targetLy = aimY * 7 * er * fin;
+      }
+    } else if (p.dash > 0) {
+      targetLean = p.face * 0.26;
+      targetSx = 1.18;
+      targetSy = 0.86;
+    } else if (p.cast > 0.1) {
+      const pulse = sin(run.elapsed * 26) * 0.05;
+      targetSx = 1.06 + pulse;
+      targetSy = 1.06 - pulse;
+    } else if (st.walkAmt < 0.05) {
+      // 대기 호흡
+      const breath = sin(run.elapsed * 3.2) * 0.022;
+      targetSx = 1 - breath * 0.7;
+      targetSy = 1 + breath;
+    }
+
+    st.lean = mix(st.lean, targetLean, attacking ? kFast : k);
+    st.sx = mix(st.sx, targetSx, attacking ? kFast : k);
+    st.sy = mix(st.sy, targetSy, attacking ? kFast : k);
+    st.lx = mix(st.lx, targetLx, attacking ? kFast : k);
+    st.ly = mix(st.ly, targetLy, attacking ? kFast : k);
+
+    // 공격 타격 구간 잔상(모션 블러 고스트) 업데이트
+    for (const g of st.ghosts) g.age += dt;
+    st.ghosts = st.ghosts.filter(g => g.age < g.life);
+    if (attacking && attackU > 0.22 && attackU < 0.52 && st.ghosts.length < 3) {
+      const lastG = st.ghosts[st.ghosts.length - 1];
+      if (!lastG || lastG.age > 0.032) {
+        st.ghosts.push({
+          idx: st.idx, x: x + st.lx, y: y + 28 - bob + st.ly,
+          face: drawFace, rot: st.lean, sx: st.sx, sy: st.sy, age: 0, life: 0.11
+        });
+      }
+    }
+
+    const sheet = run.heroId + '-steps';
+    const baseHeight = 96; // 모든 포즈의 키(높이)를 일정하게 유지해 크기 튐 제거
+    const drawX = x + st.lx;
+    const drawBottom = y + 28 - bob + st.ly;
+    const flash = p.hit > 0.22 ? 0.55 : 0;
     const ghost = p.immune > 0 && !p.dash && !p.cast && p.hit > 0;
-    const sway = walking ? abs(sin(step)) * 5 : sin(run.elapsed * 3) * 1.6;
 
     c.save();
-    if (ghost) c.globalAlpha = 0.73 + 0.22 * sin(run.elapsed * 58);
+    // 공격 잔상 먼저 그리기
+    for (const g of st.ghosts) {
+      c.save();
+      c.globalAlpha = (1 - g.age / g.life) * 0.28;
+      this.sprite(sheet, g.idx, g.x, g.y, baseHeight, g.face, 0.35, {
+        byHeight: true, rot: g.rot, sx: g.sx, sy: g.sy
+      });
+      c.restore();
+    }
+
+    const baseAlpha = ghost ? (0.73 + 0.22 * sin(run.elapsed * 58)) : 1;
     if (run.mode === 'fallen') {
       c.translate(x, y);
       c.rotate(-p.face * min(1, 0.82 - run.delay) * 1.48);
       c.translate(-x, -y);
     }
-    this.sprite(run.heroId + '-steps', index, x + off * p.face, y + 28 - sway, size, p.face, p.hit > 0.22 ? 0.55 : 0);
+
+    const spriteOpt = { byHeight: true, rot: st.lean, sx: st.sx, sy: st.sy };
+    if (ease < 0.99 && st.prevIdx !== st.idx) {
+      // 이전 포즈와 새 포즈 부드럽게 크로스페이드
+      c.globalAlpha = baseAlpha * (1 - ease);
+      this.sprite(sheet, st.prevIdx, drawX, drawBottom, baseHeight, drawFace, flash, spriteOpt);
+      c.globalAlpha = baseAlpha * ease;
+      this.sprite(sheet, st.idx, drawX, drawBottom, baseHeight, drawFace, flash, spriteOpt);
+    } else {
+      c.globalAlpha = baseAlpha;
+      this.sprite(sheet, st.idx, drawX, drawBottom, baseHeight, drawFace, flash, spriteOpt);
+    }
     c.restore();
 
     if (p.ward) {

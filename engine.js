@@ -410,7 +410,7 @@ export class Run {
     p.face = cos(a) >= 0 ? 1 : -1;
     p.step = (p.step % 3) + 1;
     p.attack = this.cadence;
-    p.anim = min(0.26, p.attack * 0.88);
+    p.anim = min(0.32, p.attack * 0.92);
     p.animTotal = p.anim;
     const fin = p.step === 3, rad = this.reach * (fin ? 1.15 : 1);
     const arc = fin && !this.ranger ? TAU : min(TAU, Math.PI * (this.ranger ? 0.86 : 1.03) + (this.skills.arc || 0) * 0.21);
