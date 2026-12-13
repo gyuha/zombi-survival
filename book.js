@@ -6,9 +6,9 @@ export const heroes = {
     color: '#4ef5c8',
     edge: '#00b894',
     ink: '#07352e',
-    hp: 105,
+    hp: 35,
     pace: 239,
-    attack: 21,
+    attack: 16,
     cadence: 0.425,
     reach: 124,
     ultimate: '전술 폭격',
@@ -22,9 +22,9 @@ export const heroes = {
     color: '#ff7b54',
     edge: '#e82828',
     ink: '#4d0b0b',
-    hp: 125,
+    hp: 42,
     pace: 225,
-    attack: 31,
+    attack: 23,
     cadence: 0.46,
     reach: 161,
     ultimate: '화염 폭풍',
@@ -121,27 +121,107 @@ export const areas = [
     hp: 31000,
     color: '#ff2e4c',
     scene: '모든 감염의 근원지, 최후의 격벽 너머로 군주가 강림합니다.'
+  },
+  {
+    title: '침수된 지하 주차장 B4',
+    guardian: '수몰 포식자',
+    boss: '어비스 크롤러',
+    intro: '어둠 속 수면 위로 솟구치는 연쇄 돌진을 피하세요.',
+    time: 75,
+    hp: 41000,
+    color: '#36d9b8',
+    scene: '침수된 지하 주차장 기둥 사이로 기괴한 물보라가 칩니다.'
+  },
+  {
+    title: '붕괴된 중앙 대교',
+    guardian: '강철 돌격병',
+    boss: '브리지 데몰리셔',
+    intro: '교각을 무너뜨리는 연속 강타와 충격파를 피하세요.',
+    time: 75,
+    hp: 54000,
+    color: '#ff9c3b',
+    scene: '끊어진 대교 위, 강풍과 함께 철근 괴수가 모습을 드러냅니다.'
+  },
+  {
+    title: '냉동 물류 창고',
+    guardian: '빙결 파수꾼',
+    boss: '크라이오 콜로서스',
+    intro: '영하의 냉기 폭풍과 고속 빙결 돌진을 피하세요.',
+    time: 80,
+    hp: 70000,
+    color: '#66e5ff',
+    scene: '얼어붙은 냉동 컨테이너 사이로 살얼음이 번집니다.'
+  },
+  {
+    title: '폐쇄된 화학 정유소',
+    guardian: '맹독 분쇄자',
+    boss: '베놈 하이드라',
+    intro: '사방으로 퍼지는 맹독 장판과 산성 탄막을 피하세요.',
+    time: 80,
+    hp: 90000,
+    color: '#b8ff2e',
+    scene: '유독 가스가 자욱한 정유 탑 아래에서 맹독 군체가 꿈틀거립니다.'
+  },
+  {
+    title: '과부하 변전소 코어',
+    guardian: '아크 스토커',
+    boss: '스톰 오버로드',
+    intro: '고압 전격 돌진과 연속 십자 방전을 회피하세요.',
+    time: 85,
+    hp: 115000,
+    color: '#c278ff',
+    scene: '고압 변압기가 폭주하며 보랏빛 뇌전이 전장을 가릅니다.'
+  },
+  {
+    title: '화염 소각장 지하로',
+    guardian: '재앙 방화수',
+    boss: '마그마 베히모스',
+    intro: '용암 파편이 쏟아지는 화염 강타에 대비하세요.',
+    time: 85,
+    hp: 145000,
+    color: '#ff5722',
+    scene: '꺼지지 않는 소각로 불길 속에서 거대한 화염 야수가 깨어납니다.'
+  },
+  {
+    title: '극비 유전자 배양동',
+    guardian: '변이 학살자',
+    boss: '네크로 키메라 X',
+    intro: '초고속 연속 도약과 쌍낫 광역 절단을 피하세요.',
+    time: 90,
+    hp: 185000,
+    color: '#ff38a8',
+    scene: '마지막 배양 탱크가 폭발하며 궁극 실험체가 해방됩니다.'
+  },
+  {
+    title: '데드라인 · 최종 봉쇄 코어',
+    guardian: '종말의 사도',
+    boss: '데드라인 엠퍼러',
+    intro: '모든 변이를 집약한 최종 지배자의 총공세를 버텨내세요.',
+    time: 95,
+    hp: 240000,
+    color: '#ff1e3c',
+    scene: '인류 최후의 사선, 심연의 봉쇄 코어에서 최종 지배자가 깨어납니다.'
   }
 ];
 
 export const meta = [
-  { id: 'power', name: '무기 개조', icon: 0, desc: '공격력', unit: '%', step: 6, max: 8, fee: 35 },
-  { id: 'spirit', name: '방탄 조끼', icon: 3, desc: '최대 체력', unit: '', step: 12, max: 8, fee: 25 },
-  { id: 'haste', name: '속사 훈련', icon: 1, desc: '공격 속도', unit: '%', step: 5, max: 6, fee: 50 },
-  { id: 'paws', name: '볼트 탐지기', icon: 8, desc: '경험치 회수 범위', unit: '%', step: 16, max: 5, fee: 20 },
-  { id: 'dash', name: '전술 구르기', icon: 7, desc: '회피 대기 시간', unit: '%', step: -6, max: 5, fee: 40 },
-  { id: 'charge', name: '아드레날린 펌프', icon: 2, desc: '필살기 충전 속도', unit: '%', step: 10, max: 5, fee: 45 }
+  { id: 'power', name: '무기 개조', icon: 0, desc: '공격력', unit: '%', step: 6, max: 8, fee: 85 },
+  { id: 'spirit', name: '방탄 조끼', icon: 3, desc: '최대 체력', unit: '', step: 6, max: 8, fee: 65 },
+  { id: 'haste', name: '속사 훈련', icon: 1, desc: '공격 속도', unit: '%', step: 5, max: 6, fee: 120 },
+  { id: 'paws', name: '볼트 탐지기', icon: 8, desc: '경험치 회수 범위', unit: '%', step: 16, max: 5, fee: 55 },
+  { id: 'dash', name: '전술 구르기', icon: 7, desc: '회피 대기 시간', unit: '%', step: -6, max: 5, fee: 95 },
+  { id: 'charge', name: '아드레날린 펌프', icon: 2, desc: '필살기 충전 속도', unit: '%', step: 10, max: 5, fee: 110 }
 ];
 
 export function price(id, level) {
-  return Math.round(meta.find(s => s.id === id).fee * (1 + level * 0.75 + level * level * 0.25) / 5) * 5;
+  return Math.round(meta.find(s => s.id === id).fee * (1 + level * 1.15 + level * level * 0.45) / 5) * 5;
 }
 
 export const artSkills = [
   { id: 'sword', name: '할로우 포인트', icon: 0, type: '무장', max: 5, describe: l => '모든 공격의 위력이 ' + (20 * l) + '% 증가합니다.' },
   { id: 'speed', name: '전투 자극제', icon: 1, type: '무장', max: 4, describe: l => '공격 속도가 ' + (18 * l) + '%, 이동 속도가 ' + (4 * l) + '% 증가합니다.' },
   { id: 'arc', name: '광역 타격', icon: 2, type: '무장', max: 4, describe: l => '무기 사거리가 ' + (18 * l) + '%, 타격 각도가 ' + (12 * l) + '° 증가합니다.' },
-  { id: 'health', name: '긴급 수혈팩', icon: 3, type: '생존', max: 3, describe: l => '최대 체력 +' + (25 * l) + '. 선택 즉시 체력을 45 회복합니다.' },
+  { id: 'health', name: '긴급 수혈팩', icon: 3, type: '생존', max: 3, describe: l => '최대 체력 +' + (12 * l) + '. 선택 즉시 체력을 20 회복합니다.' },
   { id: 'ice', name: '액체질소 수류탄', icon: 4, type: '전술', max: 4, describe: l => '주변 감염체를 ' + (1 + l * 0.5) + '초간 동결하고 ' + (55 + 30 * l) + '% 피해를 줍니다. ' + (6 - l * 0.6).toFixed(1) + '초마다 발동합니다.' },
   { id: 'light', name: '테슬라 코일', icon: 5, type: '전술', max: 4, describe: l => '2초마다 고압 전류가 감염체 ' + (l * 2 + 1) + '마리를 타고 흐르며 각각 ' + (90 + l * 25) + '% 피해를 줍니다.' },
   { id: 'fire', name: '소이 드론', icon: 6, type: '전술', max: 4, describe: l => '화염 드론 ' + (1 + l) + '대가 주위를 선회하며 닿은 적에게 ' + (46 + l * 12) + '% 피해를 줍니다.' },
@@ -164,11 +244,17 @@ export const treasures = [
   { id: 'sun', name: '황금 인식표', icon: 12, type: '기밀 보급', describe: () => '지금부터 얻는 스크랩이 50% 증가하고 공격력이 12% 증가합니다.' },
   { id: 'feather', name: '자동 제세동기', icon: 14, type: '기밀 보급', describe: () => '쓰러질 때 한 번 소생하고 최대 체력의 60%를 회복합니다.' },
   { id: 'dragon', name: '오버드라이브 코어', icon: 15, type: '기밀 보급', describe: () => '필살기 피해가 65% 증가하고 사용 직후 게이지가 30% 충전됩니다.' },
-  { id: 'kevlar', name: '티타늄 방탄판', icon: 10, type: '기밀 보급', describe: () => '최대 체력이 45 증가하고 즉시 체력을 45 회복합니다.' },
+  { id: 'kevlar', name: '티타늄 방탄판', icon: 10, type: '기밀 보급', describe: () => '최대 체력이 18 증가하고 즉시 체력을 18 회복합니다.' },
   { id: 'scope', name: '열화상 조준경', icon: 0, type: '기밀 보급', describe: () => '치명타 확률이 18%p 증가하고 공격력이 15% 증가합니다.' },
   { id: 'booster', name: '전술 부스터', icon: 1, type: '기밀 보급', describe: () => '이동 속도가 14% 증가하고 공격 속도가 18% 증가합니다.' },
   { id: 'siphon', name: '나노 혈청 팩', icon: 11, type: '기밀 보급', describe: () => '감염체를 12마리 처치할 때마다 체력을 3 회복합니다.' },
-  { id: 'magnetCore', name: '고출력 자석 코어', icon: 2, type: '기밀 보급', describe: () => '경험치 회수 범위가 60% 증가하고 무기 사거리가 15% 증가합니다.' }
+  { id: 'magnetCore', name: '고출력 자석 코어', icon: 2, type: '기밀 보급', describe: () => '경험치 회수 범위가 60% 증가하고 무기 사거리가 15% 증가합니다.' },
+  { id: 'apRounds', name: '철갑 탄창', icon: 0, type: '기밀 보급', describe: () => '모든 공격의 위력이 22% 증가합니다.' },
+  { id: 'reflexChip', name: '반사신경 칩', icon: 7, type: '기밀 보급', describe: () => '전술 회피 대기 시간이 20% 감소하고 이동 속도가 10% 증가합니다.' },
+  { id: 'cryoCore', name: '극저온 냉각기', icon: 4, type: '기밀 보급', describe: () => '공격 속도가 22% 증가하고 치명타 확률이 10%p 증가합니다.' },
+  { id: 'bioFilter', name: '생체 정화 필터', icon: 3, type: '기밀 보급', describe: () => '최대 체력이 15 증가하고 우두머리 피해가 25% 증가합니다.' },
+  { id: 'overloadCell', name: '과충전 배터리', icon: 5, type: '기밀 보급', describe: () => '필살기 충전 속도가 35% 증가하고 사거리가 12% 증가합니다.' },
+  { id: 'k9Armor', name: '군견 전술 갑주', icon: 8, type: '기밀 보급', describe: () => '공격력이 16% 증가하고 획득 스크랩이 25% 증가합니다.' }
 ];
 
 export const fallback = {

@@ -301,7 +301,7 @@ function updateHud() {
   bar($('xpFill'), g.xp / g.need);
   updateText('killNum', comma(g.kills));
   updateText('creditNum', comma(g.credits));
-  updateText('stageName', 'SECTOR 0' + (g.area + 1) + ' · ' + a.title);
+  updateText('stageName', 'SECTOR ' + String(g.area + 1).padStart(2, '0') + ' · ' + a.title);
   $('time').hidden = !!boss;
   $('stageProgress').hidden = !!boss;
   $('bossBar').hidden = !boss;
@@ -336,7 +336,7 @@ function event(id, value) {
   sound.sound(id, value);
   switch (id) {
     case 'area':
-      showProclaim('SECTOR 0' + (value + 1), areas[value].title, value === 0 ? '' : areas[value].scene, 2000);
+      showProclaim('SECTOR ' + String(value + 1).padStart(2, '0'), areas[value].title, value === 0 ? '' : areas[value].scene, 2000);
       if (value === 0) hint(touch ? '드래그로 이동 · 회피로 돌파 · 가까운 감염체 자동 공격' : 'WASD 이동  ·  Space 회피  ·  E 필살기  ·  자동 공격', 5600);
       break;
     case 'guardian': hint('변이 정예 출현  ·  ' + areas[value].guardian, 1640); break;

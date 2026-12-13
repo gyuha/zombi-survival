@@ -67,13 +67,13 @@ export class Run {
   }
 
   get need() { const n = this.level - 1; return floor(8 + n * 6 + n * n * 0.5 + n * n * n * 0.025); }
-  get reach() { return this.hero.reach * (1 + (this.skills.arc || 0) * 0.18 + (this.skills.magnetCore ? 0.15 : 0)); }
-  get strength() { return this.hero.attack * (1 + (this.skills.sword || 0) * 0.2 + this.mods.power * 0.01 + (this.skills.sun ? 0.12 : 0) + (this.skills.scope ? 0.15 : 0)); }
-  get cadence() { return this.hero.cadence / (1 + this.mods.haste / 100 + 0.18 * (this.skills.speed || 0) + (this.p.haste > 0 ? 0.4 : 0) + (this.skills.booster ? 0.18 : 0)); }
+  get reach() { return this.hero.reach * (1 + (this.skills.arc || 0) * 0.18 + (this.skills.magnetCore ? 0.15 : 0) + (this.skills.overloadCell ? 0.12 : 0)); }
+  get strength() { return this.hero.attack * (1 + (this.skills.sword || 0) * 0.2 + this.mods.power * 0.01 + (this.skills.sun ? 0.12 : 0) + (this.skills.scope ? 0.15 : 0) + (this.skills.apRounds ? 0.22 : 0) + (this.skills.k9Armor ? 0.16 : 0)); }
+  get cadence() { return this.hero.cadence / (1 + this.mods.haste / 100 + 0.18 * (this.skills.speed || 0) + (this.p.haste > 0 ? 0.4 : 0) + (this.skills.booster ? 0.18 : 0) + (this.skills.cryoCore ? 0.22 : 0)); }
   get remaining() { return max(0, areas[this.area].time - this.clock); }
   get vacuum() { return 163 * (1 + this.mods.paws / 100 + (this.skills.magnetCore ? 0.6 : 0)); }
-  get speed() { return this.hero.pace * (1 + 0.04 * (this.skills.speed || 0) + (this.skills.booster ? 0.14 : 0)); }
-  get crit() { return 0.09 + 0.12 * (this.skills.crit || 0) + (this.skills.scope ? 0.18 : 0); }
+  get speed() { return this.hero.pace * (1 + 0.04 * (this.skills.speed || 0) + (this.skills.booster ? 0.14 : 0) + (this.skills.reflexChip ? 0.1 : 0)); }
+  get crit() { return 0.09 + 0.12 * (this.skills.crit || 0) + (this.skills.scope ? 0.18 : 0) + (this.skills.cryoCore ? 0.1 : 0); }
   get owned() { return Object.keys(this.skills).filter(k => k !== 'tea'); }
   get summary() {
     return {
@@ -129,7 +129,7 @@ export class Run {
   }
 
   gain(value) {
-    this.creditUnits += value * (this.skills.sun ? 1.5 : 1) * (1 + this.difficulty * 0.35);
+    this.creditUnits += value * (this.skills.sun ? 1.5 : 1) * (this.skills.k9Armor ? 1.25 : 1) * (1 + this.difficulty * 0.35);
     const diff = floor(this.creditUnits) - this.credits;
     if (diff > 0) {
       this.credits += diff;
@@ -172,8 +172,10 @@ export class Run {
     if (!c || !['level', 'prize'].includes(this.mode)) return false;
     this.choices = [];
     this.skills[c.id] = (this.skills[c.id] || 0) + 1;
-    if (c.id === 'health') { p.maxHp += 25; this.heal(45); }
-    if (c.id === 'kevlar') { p.maxHp += 45; this.heal(45); }
+    if (c.id === 'health') { p.maxHp += 12; this.heal(20); }
+    if (c.id === 'kevlar') { p.maxHp += 18; this.heal(18); }
+    if (c.id === 'bioFilter') { p.maxHp += 15; this.heal(15); }
+    if (c.id === 'reflexChip') { p.dashMax *= 0.8; }
     if (c.id === 'ward') p.ward = true;
     if (c.id === 'tea') { this.heal(50); this.charge(50); }
     if (c.id in this.cool) this.cool[c.id] = 0.15;
@@ -188,22 +190,23 @@ export class Run {
   }
 
   spawn(kind, angle = null, dist = null, elite = false, initial = false) {
-    const p = this.p, boss = kind === 5, m = this.area;
-    const bossPace = [72, 105, 96, 84, 114, 88, 118, 108][m] ?? 96;
-    const bossR = [52, 47, 54, 58, 54, 58, 50, 60][m] ?? 54;
-    const bossSize = [179, 194, 201, 210, 208, 214, 206, 226][m] ?? 204;
-    const bossDmg = [18, 20, 22, 24, 26, 28, 30, 34][m] ?? 26;
+    const p = this.p, boss = kind === 5, m = this.area, tm = m % 8;
+    const tierBonus = m >= 8 ? 1 : 0;
+    const bossPace = ([72, 105, 96, 84, 114, 88, 118, 108][tm] ?? 96) + tierBonus * 14;
+    const bossR = ([52, 47, 54, 58, 54, 58, 50, 60][tm] ?? 54) + tierBonus * 4;
+    const bossSize = ([179, 194, 201, 210, 208, 214, 206, 226][tm] ?? 204) + tierBonus * 14;
+    const bossDmg = ([18, 20, 22, 24, 26, 28, 30, 34][tm] ?? 26) + tierBonus * 8;
     const base = boss
       ? { hp: areas[m].hp, pace: bossPace, r: bossR, size: bossSize, dmg: bossDmg, xp: 0 }
       : enemies[kind];
     const phase = phases[this.difficulty];
-    const mult = (1 + phase.hp * 0.01) * (boss ? 1 : (1 + m * 0.72 + m * m * 0.06 + min(1, this.clock / areas[m].time) * 0.41)) * (elite ? 3.87 : 1);
+    const mult = (1 + phase.hp * 0.01) * (boss ? 1 : (1 + m * 0.65 + m * m * 0.055 + min(1, this.clock / areas[m].time) * 0.41)) * (elite ? 3.87 : 1);
     let a = angle ?? this.rand() * TAU, distance = dist ?? 430 + this.rand() * 222;
-    const elitePace = [78, 114, 89, 86, 108, 92, 118, 104][m] ?? 96;
+    const elitePace = ([78, 114, 89, 86, 108, 92, 118, 104][tm] ?? 96) + tierBonus * 12;
     const e = {
       uid: ++this.uid, kind, boss, elite,
       r: base.r * (elite ? 1.28 : 1), size: base.size * (elite ? 1.29 : 1),
-      pace: (elite ? elitePace : base.pace) * (0.91 + this.rand() * 0.18) * (1.09 + min(m, 5) * 0.095 + phase.speed * 0.01),
+      pace: (elite ? elitePace : base.pace) * (0.91 + this.rand() * 0.18) * (1.09 + min(m, 8) * 0.075 + phase.speed * 0.01),
       hp: round(base.hp * mult), maxHp: round(base.hp * mult),
       dmg: round(base.dmg * (1 + (boss ? 0 : m * 0.13) + phase.dmg * 0.01)),
       xp: base.xp * (elite ? 3 : 1),
@@ -324,7 +327,7 @@ export class Run {
 
   charge(n) {
     const p = this.p, old = p.ult;
-    p.ult = min(100, p.ult + n * (1 + this.mods.charge / 100));
+    p.ult = min(100, p.ult + n * (1 + this.mods.charge / 100 + (this.skills.overloadCell ? 0.35 : 0)));
     if (p.ult === 100 && old < 100) this.notify('ready');
   }
 
@@ -371,7 +374,7 @@ export class Run {
   hit(e, scale, a = 0, push = 0, opt = {}) {
     if (e.hp <= 0 || e.spawn > 0 || this.mode !== 'battle') return 0;
     const crit = this.rand() < this.crit;
-    let dmg = this.strength * scale * (crit ? 2 : 1) * (e.boss && this.skills.tiger ? 1.45 : 1) * (e.ice > 0 && this.skills.lotus ? 2 : 1);
+    let dmg = this.strength * scale * (crit ? 2 : 1) * (e.boss && this.skills.tiger ? 1.45 : 1) * (e.boss && this.skills.bioFilter ? 1.25 : 1) * (e.ice > 0 && this.skills.lotus ? 2 : 1);
     dmg = max(1, round(dmg));
     this.damage += min(e.hp, dmg);
     e.hp = max(0, e.hp - dmg);
@@ -392,7 +395,8 @@ export class Run {
     this.combo = this.comboTime > 0 ? this.combo + 1 : 1;
     this.comboTime = 2.8;
     this.best = max(this.best, this.combo);
-    this.gain(e.boss ? ([38, 64, 95, 130, 165, 205, 250, 340][this.area] ?? 150) : e.elite ? 8 : 0.28);
+    const bossBounty = 35 + this.area * 28 + this.area * this.area * 3;
+    this.gain(e.boss ? bossBounty : e.elite ? 8 : 0.28);
     this.charge(e.boss ? 22 : e.elite ? 10 : 0.76);
     if (this.skills.drain && this.kills % 18 === 0) this.heal(this.skills.drain + 1);
     if (this.skills.siphon && this.kills % 12 === 0) this.heal(3);
@@ -676,7 +680,7 @@ export class Run {
   }
 
   bossMove(e) {
-    const m = this.area, a = dir(e, this.p), d = Math.sqrt(d2(e, this.p)), p = this.p;
+    const m = this.area % 8, a = dir(e, this.p), d = Math.sqrt(d2(e, this.p)), p = this.p;
     if (!e.angry && e.hp <= e.maxHp * (this.difficulty === 3 ? 0.78 : 0.46)) {
       e.angry = true;
       this.notify('rage', m);

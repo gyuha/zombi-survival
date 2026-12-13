@@ -14,13 +14,15 @@ function fillRoundRect(ctx, x, y, w, h, r, fill, stroke, lw = 2) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
 }
 
-// 3개 스테이지 절차적 고해상도 아레나 맵 생성 (1680 x 1120)
+// 16개 스테이지 절차적 고해상도 아레나 맵 생성 (1680 x 1120)
 function buildMap(area) {
   const cv = makeCanvas(W, H);
   const c = cv.getContext('2d');
   const rng = seedRandom(9101 + area * 777);
+  const theme = area % 8;
+  const abyss = area >= 8;
 
-  if (area === 0) {
+  if (theme === 0) {
     // 1장: 봉쇄된 4번 국도 (젖은 아스팔트 + 중앙선 + 바리케이드 + 탄흔)
     const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.65);
     bg.addColorStop(0, '#22262b');
@@ -75,7 +77,7 @@ function buildMap(area) {
 
     // 외곽 방호벽(콘크리트 바리케이드) & 경고 사선
     drawPerimeter(c, '#2d3238', '#d99b26', '#14171c');
-  } else if (area === 1) {
+  } else if (theme === 1) {
     // 2장: 동결된 지하철 3호선 (타일 바닥 + 선로 + 냉기 서리)
     const bg = c.createRadialGradient(W / 2, H / 2, 140, W / 2, H / 2, W * 0.65);
     bg.addColorStop(0, '#182430');
@@ -122,7 +124,7 @@ function buildMap(area) {
     c.restore();
 
     drawPerimeter(c, '#20303d', '#49c5eb', '#0b131c');
-  } else if (area === 2) {
+  } else if (theme === 2) {
     // 3장: 중앙병원 옥상 헬기장 (콘크리트 슬래브 + 대형 H 헬기패드 + 적색 비상등)
     const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.68);
     bg.addColorStop(0, '#272326');
@@ -172,7 +174,7 @@ function buildMap(area) {
     }
 
     drawPerimeter(c, '#2e2428', '#ff3b45', '#150d10');
-  } else if (area === 3) {
+  } else if (theme === 3) {
     // 4장: 오염된 하수 처리장 (어두운 콘크리트 + 철제 격자 + 발광 독성 슬러지 수로)
     const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.66);
     bg.addColorStop(0, '#19241a');
@@ -211,7 +213,7 @@ function buildMap(area) {
     c.fillText('TOXIC TREATMENT · SECTOR 04', W / 2, H / 2 - 10);
     c.restore();
     drawPerimeter(c, '#213022', '#a8ff2e', '#0c140d');
-  } else if (area === 4) {
+  } else if (theme === 4) {
     // 5장: 정전된 발전소 터빈실 (고압 코일 링 + 보랏빛 전력 도관)
     const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.68);
     bg.addColorStop(0, '#1c192b');
@@ -243,7 +245,7 @@ function buildMap(area) {
     c.fillText('HIGH VOLTAGE · TURBINE HALL', W / 2, H / 2 + 12);
     c.restore();
     drawPerimeter(c, '#25213a', '#b970ff', '#0d0b17');
-  } else if (area === 5) {
+  } else if (theme === 5) {
     // 6장: 불타는 컨테이너 부두 (항구 야적장 구획선 + 그을린 화염 자국)
     const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.68);
     bg.addColorStop(0, '#2a1d19');
@@ -275,7 +277,7 @@ function buildMap(area) {
     c.fillText('HARBOR DOCKYARD · PIER 06', W / 2, H / 2 + 10);
     c.restore();
     drawPerimeter(c, '#33221c', '#ff6424', '#140c0a');
-  } else if (area === 6) {
+  } else if (theme === 6) {
     // 7장: 봉인된 생체 연구소 B5 (멸균 타일 + 마젠타 격리 격자)
     const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.68);
     bg.addColorStop(0, '#221828');
@@ -336,6 +338,18 @@ function buildMap(area) {
     c.fillText('GROUND ZERO · FINAL BUNKER', W / 2, H / 2 + 12);
     c.restore();
     drawPerimeter(c, '#36161d', '#ff2e4c', '#15080b');
+  }
+
+  // 후반 구역(SECTOR 09~16): 심연 오염 오버레이 및 구역 스텐실 각인
+  if (abyss) {
+    c.save();
+    c.fillStyle = 'rgba(10, 4, 14, 0.24)';
+    c.fillRect(0, 0, W, H);
+    c.font = '900 32px "Apple SD Gothic Neo", sans-serif';
+    c.fillStyle = 'rgba(255, 78, 92, 0.22)';
+    c.textAlign = 'center';
+    c.fillText('DEEP QUARANTINE · SECTOR ' + String(area + 1).padStart(2, '0'), W / 2, H - 155);
+    c.restore();
   }
 
   return cv;
@@ -655,6 +669,6 @@ function drawBossOrElite(c, idx, isBoss) {
 
 export function buildMaps() {
   const maps = {};
-  for (let i = 0; i < 8; i++) maps['map-' + i] = buildMap(i);
+  for (let i = 0; i < 16; i++) maps['map-' + i] = buildMap(i);
   return maps;
 }

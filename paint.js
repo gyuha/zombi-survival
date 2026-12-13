@@ -261,8 +261,9 @@ export class Painter {
       const d = min((this.w * 0.5 - 25) / abs(cos(ang)), (this.h * 0.5 - 92) / abs(sin(ang)));
       const x = this.w / 2 + cos(ang) * d, y = this.h / 2 + sin(ang) * d;
       circle(c, x, y, 18, '#1a0c10', areas[run.area].color, 2);
-      const bSheet = run.area < 3 ? 'bosses' : 'bosses-extra';
-      const bIdx = run.area < 3 ? run.area : (run.area - 3);
+      const bm = run.area % 8;
+      const bSheet = bm < 3 ? 'bosses' : 'bosses-extra';
+      const bIdx = bm < 3 ? bm : (bm - 3);
       this.sprite(bSheet, bIdx, x, y + 14, 28, 1);
     }
   }
@@ -365,11 +366,11 @@ export class Painter {
   }
 
   monster(e, run) {
-    const c = this.ctx, ratio = e.hp / e.maxHp, m = run.area;
+    const c = this.ctx, ratio = e.hp / e.maxHp, m = run.area, bm = m % 8;
     const alt = e.attack || e.charge > 0 || (e.stun > 0 && e.kind !== 4);
-    const sheet = e.boss ? (m < 3 ? 'bosses' : 'bosses-extra') : e.elite ? 'guardians' : alt ? 'leap' : 'spirits';
+    const sheet = e.boss ? (bm < 3 ? 'bosses' : 'bosses-extra') : e.elite ? 'guardians' : alt ? 'leap' : 'spirits';
     const index = e.boss
-      ? (m < 3 ? (alt ? 3 : 0) + m : (alt ? 5 : 0) + (m - 3))
+      ? (bm < 3 ? (alt ? 3 : 0) + bm : (alt ? 5 : 0) + (bm - 3))
       : e.elite ? (alt ? 3 : 0) + (m % 3) : e.kind;
     let size = e.size;
     const floaty = e.kind === 3 || ((e.boss || e.elite) && m === 2);
@@ -721,9 +722,9 @@ export class Painter {
       this.glow(0, 0, 58, f.color, 0.44);
     } else if (f.kind === 'shade') {
       c.globalAlpha = remain * 0.75;
-      const e = f.op;
-      const sSheet = e.boss ? (run.area < 3 ? 'bosses' : 'bosses-extra') : e.elite ? 'guardians' : 'spirits';
-      const sIdx = e.boss ? (run.area < 3 ? run.area : run.area - 3) : e.elite ? (run.area % 3) : e.kind;
+      const e = f.op, bm = run.area % 8;
+      const sSheet = e.boss ? (bm < 3 ? 'bosses' : 'bosses-extra') : e.elite ? 'guardians' : 'spirits';
+      const sIdx = e.boss ? (bm < 3 ? bm : bm - 3) : e.elite ? (run.area % 3) : e.kind;
       this.sprite(sSheet, sIdx, -e.face * z * 14, e.size * 0.32 + z * 8, e.size, e.face, remain * 0.28);
     } else if (f.kind === 'dashSmoke') {
       c.globalAlpha = remain * 0.55;
