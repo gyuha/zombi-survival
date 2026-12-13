@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0b0d0e">
+  <title>사선 · DEADLINE — 좀비 서바이벌 액션 로그라이트</title>
+  <meta name="description" content="강현과 서연, 두 생존자의 좀비 서바이벌 액션 로그라이트. 군견 볼트와 함께 감염체 무리를 돌파하고 헬기장에서 탈출하세요.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230d1014'/><circle cx='16' cy='16' r='11' fill='none' stroke='%23ff4d3b' stroke-width='2.5'/><circle cx='16' cy='16' r='3.5' fill='%23d9ff43'/></svg>">
+  <link rel="preload" as="image" href="art/ranger.jpg" fetchpriority="high">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <div id="loading" hidden>
+    <i data-icon="biohazard"></i><span>격리 구역 진입을 준비하고 있습니다</span>
+  </div>
+  <section id="home" class="home" aria-label="사선 시작 화면">
+    <div class="keyart" aria-hidden="true">
+      <img src="art/ranger.jpg" alt="" class="scene ranger current" draggable="false">
+      <img src="art/breaker.jpg" alt="" class="scene breaker" draggable="false">
+    </div>
+    <div class="shade"></div>
+    <canvas id="wind" aria-hidden="true"></canvas>
+    <header class="homebar">
+      <button class="balance" data-act="forge" title="스크랩으로 영구 개조" aria-label="보유 스크랩과 보급품 공방">
+        <i data-icon="coin"></i><strong id="wallet">0</strong><span>스크랩</span>
+      </button>
+      <div class="tools">
+        <button class="circle audio" data-act="audio" aria-label="소리 끄기" title="소리 끄기 (M)"><i data-icon="sound"></i></button>
+        <button class="circle" data-act="settings" aria-label="환경 설정" title="환경 설정"><i data-icon="settings"></i></button>
+        <button class="circle expand" data-act="expand" aria-label="전체 화면" title="전체 화면 (F)"><i data-icon="expand"></i></button>
+      </div>
+    </header>
+    <button id="challenge" data-act="challenge" title="오염 단계 선택" hidden></button>
+    <div class="lobby">
+      <h1 class="brand">
+        <span class="kicker">BIOHAZARD QUARANTINE · SECTOR 04</span>
+        <span class="title-art">
+          <span class="title-kr">사 선</span>
+          <span class="seal" aria-hidden="true">격리구역</span>
+        </span>
+        <span class="latin" lang="en"><b></b>DEADLINE<b></b></span>
+      </h1>
+      <nav class="menu" aria-label="메인 메뉴">
+        <button class="chosen" data-act="start"><i data-icon="swords"></i><span>작전 개시</span></button>
+        <button data-act="forge"><i data-icon="forge"></i><span>보급품 공방</span></button>
+        <button data-act="log"><i data-icon="scroll"></i><span>생존 기록</span></button>
+        <button data-act="guide"><i data-icon="gamepad"></i><span>생존 매뉴얼</span></button>
+      </nav>
+    </div>
+    <div id="selector" class="selector">
+      <button class="who" data-act="heroInfo" title="생존자 정보"><span id="school">특수 유격대</span><b id="heroName">강현</b><i data-icon="info"></i></button>
+      <div id="portraits" role="group" aria-label="생존자 선택">
+        <button data-act="hero" data-id="ranger" class="portrait ranger selected" aria-label="강현 선택" aria-pressed="true" title="강현 · 관통 산탄"><span></span></button>
+        <button data-act="hero" data-id="breaker" class="portrait breaker" aria-label="서연 선택" aria-pressed="false" title="서연 · 화염 회전 도끼"><span></span></button>
+      </div>
+    </div>
+    <div id="keytips" class="keytips"><span><kbd>↑</kbd><kbd>↓</kbd> 메뉴 이동</span><span><kbd>↵</kbd> 선택</span><span><kbd>←</kbd><kbd>→</kbd> 생존자 전환</span></div>
+  </section>
+  <section id="field" hidden aria-label="전투">
+    <canvas id="arena" aria-label="감염체 무리를 돌파하고 각 구역의 우두머리를 격파하세요"></canvas>
+    <div id="hud">
+      <div class="health">
+        <div id="face" class="face ranger"></div>
+        <div class="bars">
+          <div class="bar-title"><strong id="heroLabel"></strong><em id="rank"></em><span id="hpNum"></span></div>
+          <div class="hpTrack"><div id="hpTrail"></div><div id="hpFill"></div></div>
+          <div class="xpTrack" title="경험치"><div id="xpFill"></div></div>
+        </div>
+      </div>
+      <div id="totals"><span title="처치"><i data-icon="skull"></i><b id="killNum"></b></span><span title="확보 스크랩"><i data-icon="coin"></i><b id="creditNum"></b></span></div>
+      <div id="clock"><span id="stageName"></span><strong id="time"></strong></div>
+      <div id="stageProgress"><div></div></div>
+      <div id="bossBar" hidden><span></span><div><b></b></div></div>
+      <div class="tools game-tools">
+        <button class="circle audio" data-act="audio" aria-label="소리 끄기"><i data-icon="sound"></i></button>
+        <button class="circle" data-act="pause" aria-label="일시정지" title="일시정지 (Esc)"><i data-icon="pause"></i></button>
+      </div>
+      <div id="combo" hidden><b></b><span>연속 처치</span><div></div></div>
+      <aside id="skills"></aside>
+      <div id="touchpad"><div></div></div>
+      <div class="actions">
+        <button id="dash" data-power="dash" aria-label="전술 회피" title="전술 회피 (Space)"><i data-icon="dash"></i><b></b><small>회피</small><kbd>Space</kbd></button>
+        <button id="ult" data-power="ult" aria-label="필살기" title="필살기 (E)"><i data-icon="ult"></i><b></b><small>필살기</small><kbd>E</kbd></button>
+      </div>
+      <div id="hint" hidden></div>
+      <div id="proclaim" hidden><small></small><strong></strong><span></span></div>
+      <div id="danger"></div>
+      <div id="strikeFx" hidden><div class="cinema ranger"></div><strong></strong></div>
+    </div>
+  </section>
+  <div id="screen" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" hidden></div>
+  <div role="status" aria-live="polite" id="toast" hidden></div>
+</main>
+<script src="main.js" type="module"></script>
+</body>
+</html>

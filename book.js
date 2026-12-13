@@ -1,0 +1,140 @@
+// 사선 · DEADLINE — 좀비 서바이벌 액션 로그라이트 데이터 정의
+export const heroes = {
+  ranger: {
+    name: '강현',
+    title: '특수 유격대',
+    color: '#4ef5c8',
+    edge: '#00b894',
+    ink: '#07352e',
+    hp: 105,
+    pace: 239,
+    attack: 21,
+    cadence: 0.425,
+    reach: 124,
+    ultimate: '전술 폭격',
+    style: '관통 산탄 · 마체테',
+    detail: '근접 참격과 동시에 감염체를 꿰뚫는 철갑 산탄을 발사합니다. 세 번째 공격은 세 줄기 부채꼴 산탄을 퍼뜨립니다.',
+    power: '전술 충격파로 주변 감염체를 밀어내고, 사방으로 관통 소이탄을 쏟아냅니다.',
+  },
+  breaker: {
+    name: '서연',
+    title: '특수 소방대',
+    color: '#ff7b54',
+    edge: '#e82828',
+    ink: '#4d0b0b',
+    hp: 125,
+    pace: 225,
+    attack: 31,
+    cadence: 0.46,
+    reach: 161,
+    ultimate: '화염 폭풍',
+    style: '광역 회전 도끼',
+    detail: '가열된 소방 도끼로 넓은 반원을 베어냅니다. 세 번째 공격은 360도 회전하며 등 뒤의 감염체까지 분쇄합니다.',
+    power: '거대한 화염 고리를 그려 주변을 휩쓸고, 궤적에 닿은 감염체를 불태웁니다.',
+  }
+};
+
+export const phases = [
+  { name: '1단계 · 경계', hp: 0, dmg: 0, speed: 0, rule: '기본 오염 구역' },
+  { name: '2단계 · 확산', hp: 35, dmg: 15, speed: 6, rule: '독성 포자 지대가 생존자를 추적합니다.' },
+  { name: '3단계 · 봉쇄', hp: 80, dmg: 30, speed: 12, rule: '포자 지대가 늘고 변이 정예가 둘씩 출현합니다.' },
+  { name: '4단계 · 멸절', hp: 140, dmg: 45, speed: 18, rule: '포자 지대가 세 개로 늘고 우두머리가 일찍 폭주합니다.' }
+];
+
+export const areas = [
+  {
+    title: '봉쇄된 4번 국도',
+    guardian: '방폭 진압대 좀비',
+    boss: '불도저 타이런트',
+    intro: '아스팔트를 부수는 돌진과 철근 강타를 피하세요.',
+    time: 55,
+    hp: 1620,
+    color: '#ff7847',
+    scene: '불타는 바리케이드 너머로 감염체 무리가 몰려옵니다.'
+  },
+  {
+    title: '동결된 지하철 3호선',
+    guardian: '냉동 추적자',
+    boss: '서리 숙주 퀸',
+    intro: '얼어붙은 선로 위로 쏟아지는 냉기 돌진을 피하세요.',
+    time: 65,
+    hp: 3890,
+    color: '#58d8ff',
+    scene: '정전된 환승 통로 끝에서 차가운 포효가 울립니다.'
+  },
+  {
+    title: '중앙병원 옥상 헬기장',
+    guardian: '변이 까마귀 떼',
+    boss: '에이펙스 네메시스',
+    intro: '붉은 촉수가 펼쳐지면 광역 절단에 대비하세요.',
+    time: 75,
+    hp: 7480,
+    color: '#ff3855',
+    scene: '구조 신호탄이 오르자 최상위 포식자가 모습을 드러냅니다.'
+  }
+];
+
+export const meta = [
+  { id: 'power', name: '무기 개조', icon: 0, desc: '공격력', unit: '%', step: 6, max: 8, fee: 35 },
+  { id: 'spirit', name: '방탄 조끼', icon: 3, desc: '최대 체력', unit: '', step: 12, max: 8, fee: 25 },
+  { id: 'haste', name: '속사 훈련', icon: 1, desc: '공격 속도', unit: '%', step: 5, max: 6, fee: 50 },
+  { id: 'paws', name: '볼트 탐지기', icon: 8, desc: '경험치 회수 범위', unit: '%', step: 16, max: 5, fee: 20 },
+  { id: 'dash', name: '전술 구르기', icon: 7, desc: '회피 대기 시간', unit: '%', step: -6, max: 5, fee: 40 },
+  { id: 'charge', name: '아드레날린 펌프', icon: 2, desc: '필살기 충전 속도', unit: '%', step: 10, max: 5, fee: 45 }
+];
+
+export function price(id, level) {
+  return Math.round(meta.find(s => s.id === id).fee * (1 + level * 0.75 + level * level * 0.25) / 5) * 5;
+}
+
+export const artSkills = [
+  { id: 'sword', name: '할로우 포인트', icon: 0, type: '무장', max: 5, describe: l => '모든 공격의 위력이 ' + (20 * l) + '% 증가합니다.' },
+  { id: 'speed', name: '전투 자극제', icon: 1, type: '무장', max: 4, describe: l => '공격 속도가 ' + (18 * l) + '%, 이동 속도가 ' + (4 * l) + '% 증가합니다.' },
+  { id: 'arc', name: '광역 타격', icon: 2, type: '무장', max: 4, describe: l => '무기 사거리가 ' + (18 * l) + '%, 타격 각도가 ' + (12 * l) + '° 증가합니다.' },
+  { id: 'health', name: '긴급 수혈팩', icon: 3, type: '생존', max: 3, describe: l => '최대 체력 +' + (25 * l) + '. 선택 즉시 체력을 45 회복합니다.' },
+  { id: 'ice', name: '액체질소 수류탄', icon: 4, type: '전술', max: 4, describe: l => '주변 감염체를 ' + (1 + l * 0.5) + '초간 동결하고 ' + (55 + 30 * l) + '% 피해를 줍니다. ' + (6 - l * 0.6).toFixed(1) + '초마다 발동합니다.' },
+  { id: 'light', name: '테슬라 코일', icon: 5, type: '전술', max: 4, describe: l => '2초마다 고압 전류가 감염체 ' + (l * 2 + 1) + '마리를 타고 흐르며 각각 ' + (90 + l * 25) + '% 피해를 줍니다.' },
+  { id: 'fire', name: '소이 드론', icon: 6, type: '전술', max: 4, describe: l => '화염 드론 ' + (1 + l) + '대가 주위를 선회하며 닿은 적에게 ' + (46 + l * 12) + '% 피해를 줍니다.' },
+  { id: 'knives', name: '자동 석궁 볼트', icon: 7, type: '전술', max: 4, describe: l => '2.4초마다 관통 볼트 ' + (l + 2) + '발을 발사합니다. 볼트는 감염체를 꿰뚫습니다.' },
+  { id: 'cat', name: '군견 볼트 돌격', icon: 8, type: '동행', max: 4, describe: l => '볼트가 ' + (2 - l * 0.28).toFixed(1) + '초마다 감염체에게 뛰어들어 주변에 ' + (140 + 60 * l) + '% 피해를 줍니다.' },
+  { id: 'crit', name: '약점 조준기', icon: 9, type: '무장', max: 4, describe: l => '치명타 확률이 ' + (12 * l) + '%p 증가합니다. 치명타는 2배 피해를 줍니다.' },
+  { id: 'ward', name: '에너지 방어막', icon: 10, type: '생존', max: 3, describe: l => '피해를 한 번 무효화하는 방어막이 ' + (24 - l * 4) + '초마다 재생됩니다.' },
+  { id: 'drain', name: '혈청 추출기', icon: 11, type: '생존', max: 3, describe: l => '감염체를 18마리 처치할 때마다 체력을 ' + (l + 1) + ' 회복합니다.' }
+];
+
+export const evolutions = [
+  { id: 'phoenix', name: '네이팜 하운드', icon: 14, needs: ['fire', 'cat'], type: '오버클럭', max: 1, describe: () => '볼트가 착지할 때 화염 파편 여덟 줄기가 사방으로 폭발합니다.' },
+  { id: 'storm', name: '레일건 볼트', icon: 15, needs: ['light', 'knives'], type: '오버클럭', max: 1, describe: () => '테슬라 전격이 두 번 방전되고, 관통 볼트의 피해가 두 배가 됩니다.' },
+  { id: 'lotus', name: '절대영도 프로토콜', icon: 13, needs: ['ice', 'arc'], type: '오버클럭', max: 1, describe: () => '액체질소가 전장 전체를 덮고 동결된 감염체가 받는 피해가 두 배가 됩니다.' }
+];
+
+export const treasures = [
+  { id: 'tiger', name: '대물 저격탄', icon: 9, type: '기밀 보급', describe: () => '우두머리 감염체에게 주는 피해가 45% 증가합니다.' },
+  { id: 'necklace', name: '전투 아드레날린', icon: 13, type: '기밀 보급', describe: () => '회피 돌진으로 적을 타격하면 체력을 5 회복하고 2초간 공격 속도가 40% 증가합니다.' },
+  { id: 'sun', name: '황금 인식표', icon: 12, type: '기밀 보급', describe: () => '지금부터 얻는 스크랩이 50% 증가하고 공격력이 12% 증가합니다.' },
+  { id: 'feather', name: '자동 제세동기', icon: 14, type: '기밀 보급', describe: () => '쓰러질 때 한 번 소생하고 최대 체력의 60%를 회복합니다.' },
+  { id: 'dragon', name: '오버드라이브 코어', icon: 15, type: '기밀 보급', describe: () => '필살기 피해가 65% 증가하고 사용 직후 게이지가 30% 충전됩니다.' }
+];
+
+export const fallback = {
+  id: 'tea',
+  icon: 11,
+  name: '응급 구급상자',
+  type: '회복',
+  max: 99,
+  describe: () => '체력을 50 회복하고 필살기 게이지를 50% 채웁니다.'
+};
+
+export const index = Object.fromEntries([...artSkills, ...evolutions, ...treasures, fallback].map(v => [v.id, v]));
+
+export const enemies = [
+  { name: '워커', hp: 22, pace: 78, r: 14, size: 59, dmg: 9, xp: 1 },
+  { name: '러너', hp: 32, pace: 105, r: 16, size: 68, dmg: 11, xp: 1.3 },
+  { name: '스피터', hp: 39, pace: 72, r: 16, size: 67, dmg: 10, xp: 2 },
+  { name: '블로터', hp: 25, pace: 80, r: 14, size: 56, dmg: 12, xp: 1.6 },
+  { name: '브루트', hp: 103, pace: 55, r: 23, size: 91, dmg: 16, xp: 3 }
+];
+
+export const prettyTime = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(Math.max(0, Math.floor(t)) % 60).padStart(2, '0');
+export const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
+export const comma = n => Math.floor(n).toLocaleString('ko-KR');
