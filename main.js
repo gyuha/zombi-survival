@@ -5,6 +5,7 @@ import { readProfile, writeProfile, buy, deposit, finish } from './storage.js';
 import { Run, TICK } from './engine.js';
 import { Painter, preloadArt } from './paint.js';
 import { AudioBus } from './sound.js';
+import { GamepadController } from './gamepad.js';
 import * as ui from './panels.js';
 
 const $ = id => document.getElementById(id);
@@ -12,7 +13,7 @@ const all = q => Array.from(document.querySelectorAll(q));
 const home = $('home'), field = $('field'), arena = $('arena'), screen = $('screen'), pad = $('touchpad');
 const menu = all('.menu button');
 const profile = readProfile(), pref = profile.prefs;
-const sound = new AudioBus(pref), fallout = makeFallout($('wind'));
+const sound = new AudioBus(pref), fallout = makeFallout($('wind')), padCtrl = new GamepadController();
 const pressed = new Set(), pointer = { left: false, id: null, x: 0, y: 0 }, joystick = { id: null, x: 0, y: 0, ox: 0, oy: 0 };
 const movementKeys = new Set(['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
 const triggers = { dash: false, ult: false };
@@ -334,19 +335,29 @@ function updateHud() {
 
 function event(id, value) {
   sound.sound(id, value);
+  const haptic = pref.shake && !pref.reduce;
   switch (id) {
     case 'area':
       showProclaim('SECTOR ' + String(value + 1).padStart(2, '0'), areas[value].title, value === 0 ? '' : areas[value].scene, 2000);
-      if (value === 0) hint(touch ? '드래그로 이동 · 회피로 돌파 · 가까운 감염체 자동 공격' : 'WASD 이동  ·  Space 회피  ·  E 필살기  ·  자동 공격', 5600);
+      if (value === 0) hint(
+        padCtrl.active ? 'L스틱 이동 · R스틱 수동 조준 · A/RT 회피 · Y/LT 필살기'
+          : touch ? '드래그로 이동 · 회피로 돌파 · 가까운 감염체 자동 공격'
+          : 'WASD 이동  ·  Space 회피  ·  E 필살기  ·  자동 공격',
+        5600
+      );
       break;
-    case 'guardian': hint('변이 정예 출현  ·  ' + areas[value].guardian, 1640); break;
-    case 'boss': showProclaim('위험 경보 · 우두머리 출현', areas[value].boss, areas[value].intro, 1810, true); break;
-    case 'rage': hint(areas[value].boss + '의 폭주가 시작됩니다!', 1630); break;
-    case 'clear': showProclaim('SECTOR CLEARED', areas[value].boss + ' 격파', '', 1460); break;
+    case 'guardian': hint('변이 정예 출현  ·  ' + areas[value].guardian, 1640); padCtrl.rumble(110, 0.3, 0.25, haptic); break;
+    case 'boss': showProclaim('위험 경보 · 우두머리 출현', areas[value].boss, areas[value].intro, 1810, true); padCtrl.rumble(260, 0.65, 0.5, haptic); break;
+    case 'rage': hint(areas[value].boss + '의 폭주가 시작됩니다!', 1630); padCtrl.rumble(200, 0.55, 0.4, haptic); break;
+    case 'clear': showProclaim('SECTOR CLEARED', areas[value].boss + ' 격파', '', 1460); padCtrl.rumble(180, 0.45, 0.35, haptic); break;
     case 'credits': deposit(profile, value); scheduleSave(); break;
     case 'horde': hint('감염체 무리가 사방에서 몰려옵니다!', 1350); break;
-    case 'ready': hint(touch ? '필살기를 사용할 수 있습니다' : heroes[profile.hero].ultimate + ' 준비 완료  ·  E', 1990); break;
-    case 'revive': showProclaim('자동 제세동기', '긴급 소생', '3초 동안 무적', 1700); break;
+    case 'ready': hint(padCtrl.active ? heroes[profile.hero].ultimate + ' 준비 완료  ·  Y / LT' : touch ? '필살기를 사용할 수 있습니다' : heroes[profile.hero].ultimate + ' 준비 완료  ·  E', 1990); break;
+    case 'revive': showProclaim('자동 제세동기', '긴급 소생', '3초 동안 무적', 1700); padCtrl.rumble(220, 0.5, 0.4, haptic); break;
+    case 'hurt': padCtrl.rumble(140, 0.7, 0.55, haptic); break;
+    case 'slash': if (value?.fin && value?.count) padCtrl.rumble(55, 0.22, 0.14, haptic); break;
+    case 'smash': if (value) padCtrl.rumble(160, 0.5, 0.4, haptic); break;
+    case 'burst': padCtrl.rumble(140, 0.65, 0.5, haptic); break;
     case 'level': case 'prize': case 'reroll':
       clearAlerts(); updateHud(); open('choose', 0, id === 'reroll'); save(); break;
     case 'learn': updateSkills(); break;
@@ -407,11 +418,104 @@ function act(name, raw) {
   }
 }
 
-function inputs() {
+function updateGamepadUi(active) {
+  document.body.classList.toggle('gamepad', active);
+  const dashKbd = $('dash')?.querySelector('kbd');
+  const ultKbd = $('ult')?.querySelector('kbd');
+  if (dashKbd) dashKbd.textContent = active ? 'A / RT' : 'Space';
+  if (ultKbd) ultKbd.textContent = active ? 'Y / LT' : 'E';
+  const tips = $('keytips');
+  if (tips) {
+    tips.innerHTML = active
+      ? '<span><kbd>L</kbd> 메뉴 이동</span><span><kbd>A</kbd> 선택</span><span><kbd>LB</kbd><kbd>RB</kbd> 생존자 전환</span><span><kbd>B</kbd> 뒤로</span>'
+      : '<span><kbd>↑</kbd><kbd>↓</kbd> 메뉴 이동</span><span><kbd>↵</kbd> 선택</span><span><kbd>←</kbd><kbd>→</kbd> 생존자 전환</span>';
+  }
+}
+
+window.addEventListener('gamepadconnected', e => {
+  padCtrl.active = true;
+  updateGamepadUi(true);
+  const name = (e.gamepad?.id || '컨트롤러').split('(')[0].trim();
+  toast('게임패드 연결됨 · ' + name, 2400);
+});
+
+window.addEventListener('gamepaddisconnected', () => {
+  if (!padCtrl.getPad()) {
+    padCtrl.active = false;
+    updateGamepadUi(false);
+    toast('게임패드 연결 해제됨', 1800);
+  }
+});
+
+function handleGamepad(gp) {
+  if (!gp.anyPress && !padCtrl.connected) return;
+  if (gp.anyPress) {
+    updateTouch(false);
+    if (!document.body.classList.contains('gamepad')) updateGamepadUi(true);
+    if (!sound.ctx || sound.ctx.state === 'suspended') sound.enable();
+  }
+  if (pending) return;
+
+  if (dialog) {
+    if (gp.cancel || (gp.pause && dialog === 'pause')) { close(); return; }
+    if (dialog === 'guide' && (gp.tabL || gp.tabR)) {
+      const tabBtns = Array.from(screen.querySelectorAll('.tabs button'));
+      const cur = tabBtns.findIndex(b => b.getAttribute('aria-pressed') === 'true');
+      if (tabBtns.length) {
+        const next = (cur + (gp.tabR ? 1 : -1) + tabBtns.length) % tabBtns.length;
+        act('guide', next);
+      }
+      return;
+    }
+    if (dialog === 'choose') {
+      if (gp.navX || gp.navY) cycleFocus(all('.choice'), (gp.navX || gp.navY) < 0 ? -1 : 1);
+      if (gp.confirm) document.activeElement?.click();
+      if (gp.reroll) act('reroll');
+      return;
+    }
+    const activeEl = document.activeElement;
+    if (activeEl?.type === 'range' && gp.navX) {
+      activeEl.value = String(clamp(Number(activeEl.value) + gp.navX * 5, 0, 100));
+      activeEl.dispatchEvent(new Event('input', { bubbles: true }));
+      if (activeEl.dataset.setting === 'fx') sound.sound('click');
+      return;
+    }
+    if (gp.navY || gp.navX) {
+      cycleFocus(Array.from(screen.querySelectorAll('button:enabled:not(.close),input:enabled')), (gp.navY || gp.navX) < 0 ? -1 : 1);
+    }
+    if (gp.confirm) {
+      if (activeEl?.type === 'checkbox') {
+        activeEl.checked = !activeEl.checked;
+        activeEl.dispatchEvent(new Event('input', { bubbles: true }));
+      } else activeEl?.click();
+    }
+    return;
+  }
+
+  if (!game && !home.hidden) {
+    if (gp.navY) {
+      selectMenu(menuIndex + gp.navY);
+      menu[menuIndex].focus();
+    }
+    if (gp.navX || gp.tabL || gp.tabR) {
+      setHero(profile.hero === 'ranger' ? 'breaker' : 'ranger');
+      if (document.activeElement instanceof HTMLButtonElement) menu[menuIndex].focus();
+    }
+    if (gp.confirm) menu[menuIndex].click();
+    return;
+  }
+
+  if (!game) return;
+  if (gp.pause) { pause(); return; }
+  if (gp.dash) useAction('dash');
+  if (gp.ult) useAction('ult');
+}
+
+function inputs(gp = padCtrl.state) {
   const held = (...keys) => keys.some(k => pressed.has(k)) ? 1 : 0;
-  const x = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + joystick.x;
-  const y = held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp') + joystick.y;
-  const aim = pointer.left && artist ? artist.pointAngle(game.p, pointer.x, pointer.y) : null;
+  const x = clamp(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + joystick.x + gp.x, -1, 1);
+  const y = clamp(held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp') + joystick.y + gp.y, -1, 1);
+  const aim = pointer.left && artist ? artist.pointAngle(game.p, pointer.x, pointer.y) : gp.aim;
   return { x, y, aim, dash: triggers.dash, ult: triggers.ult };
 }
 
@@ -503,6 +607,7 @@ function cycleFocus(items, d) {
 
 document.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || pending) return;
+  if (padCtrl.active) { padCtrl.active = false; updateGamepadUi(false); }
   const k = e.code;
   if (!sound.ctx || sound.ctx.state === 'suspended') sound.enable();
   if (k === 'KeyM' && !e.repeat) { act('audio'); return; }
@@ -589,11 +694,13 @@ function frame(t) {
   if (document.hidden) return;
   const dt = Math.min(0.12, Math.max(0, (t - last) / 1000));
   last = t;
+  const gp = padCtrl.poll(t);
+  handleGamepad(gp);
   if (saveDue && t >= saveDue) save();
   if (!home.hidden && !dialog) { fallout(t, pref.reduce); return; }
   if (!game || dialog || !artist || pending) return;
   accum += dt;
-  const input = inputs();
+  const input = inputs(gp);
   for (let i = 0; i < 8 && game && !dialog && accum >= TICK; i++) {
     accum -= TICK;
     const canRead = game.freeze <= 0 && game.mode === 'battle';

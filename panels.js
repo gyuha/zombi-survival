@@ -73,13 +73,13 @@ export function heroInfo(v) {
 function controls() {
   const row = (a, b, c) => '<div class="instruction"><b>' + a + '</b><span>' + b + '</span><p>' + c + '</p></div>';
   return '<div class="instructions">' +
-    row('이동', '<kbd>WASD</kbd> / <kbd>방향키</kbd>', '터치 화면에서는 원하는 방향으로 드래그해 이동합니다.') +
-    row('공격', '자동 사격 · 베기', '가까운 감염체를 자동 공격합니다. 마우스 왼쪽을 누르면 직접 조준합니다.') +
-    row('전술 회피', '<kbd>Space</kbd> / 우클릭', '이동 방향으로 돌진하며 적을 베어냅니다. 잠시 무적이 됩니다.') +
-    row('필살기', '<kbd>E</kbd>', '감염체를 처치하면 게이지가 찹니다. 100%에서 발동하세요.') +
-    row('장비 선택', '<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>', '카드를 클릭하거나 숫자 키로 전술 장비를 장착합니다.') +
-    row('일시정지', '<kbd>Esc</kbd> / <kbd>P</kbd>', '현재 전투 능력치를 확인하거나 작전에서 철수합니다.') +
-    '</div><p class="note">화면 오른쪽 아래의 회피와 필살기 버튼은 터치로도 사용할 수 있습니다.</p>';
+    row('이동', '<kbd>WASD</kbd> / <kbd>L 스틱</kbd>', '키보드, 게임패드 좌측 스틱·십자키 또는 터치 드래그로 이동합니다.') +
+    row('공격 · 조준', '자동 공격 / <kbd>R 스틱</kbd>', '가까운 감염체를 자동 공격합니다. 마우스 좌클릭이나 우측 스틱으로 직접 조준합니다.') +
+    row('전술 회피', '<kbd>Space</kbd> / <kbd>A</kbd> <kbd>RT</kbd>', '이동 방향으로 돌진하며 적을 베어냅니다. 잠시 무적이 됩니다.') +
+    row('필살기', '<kbd>E</kbd> / <kbd>Y</kbd> <kbd>LT</kbd>', '감염체를 처치하면 게이지가 찹니다. 100%에서 발동하세요.') +
+    row('장비 선택', '<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> / <kbd>A</kbd>', '카드 클릭, 숫자 키, 게임패드 방향키+<kbd>A</kbd>로 선택(<kbd>X</kbd>/<kbd>R</kbd> 재요청)합니다.') +
+    row('일시정지', '<kbd>Esc</kbd> / <kbd>Start</kbd>', '현재 전투 능력치를 확인하거나 작전에서 철수합니다.') +
+    '</div><p class="note">Xbox · DualSense · Switch Pro 등 표준 게임패드와 햅틱 진동을 지원합니다.</p>';
 }
 
 function rules() {
