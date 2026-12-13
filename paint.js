@@ -108,8 +108,15 @@ export class Painter {
   }
 
   camera(run, dt, shake) {
-    const p = run.p, v = this.view;
-    let x = clamp(p.x - v.w / 2, 0, max(0, W - v.w)), y = clamp(p.y - v.h / 2, 0, max(0, H - v.h));
+    const p = run.p, v = this.view, L = run.layout;
+    let x, y;
+    if (L.loopX) {
+      // 무한 가로 통로: X는 제한 없이 주인공을 계속 추적
+      x = p.x - v.w / 2;
+    } else {
+      x = v.w >= L.w ? (L.w - v.w) / 2 : clamp(p.x - v.w / 2, 0, L.w - v.w);
+    }
+    y = v.h >= L.h ? (L.h - v.h) / 2 : clamp(p.y - v.h / 2, 0, L.h - v.h);
     const f = !this.lock || run.clock < 0.1 ? 1 : 1 - Math.exp(-13 * dt);
     v.x = mix(v.x, x, f);
     v.y = mix(v.y, y, f);
@@ -180,19 +187,35 @@ export class Painter {
   draw(run, dt, prefs = {}, aim = null) {
     if (!this.w || !this.h) return;
     this.camera(run, dt, prefs.shake !== false);
-    const c = this.ctx, v = this.view, t = run.elapsed, p = run.p, k = this.dpr * v.z;
+    const c = this.ctx, v = this.view, t = run.elapsed, p = run.p, k = this.dpr * v.z, L = run.layout;
     c.setTransform(k, 0, 0, k, -this.camX * k, -this.camY * k);
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
-    c.fillStyle = '#090b0f';
-    c.fillRect(-18, -18, W + 36, H + 36);
+    c.fillStyle = '#05070b';
+    c.fillRect(this.camX - 40, this.camY - 40, v.w + 80, v.h + 80);
 
-    const bx = clamp(this.camX - 3, 0, W - 1), by = clamp(this.camY - 3, 0, H - 1);
-    const bw = min(W - bx, v.w + 6), bh = min(H - by, v.h + 6), map = this.art['map-' + run.area];
-    c.drawImage(map, bx / W * map.width, by / H * map.height, bw / W * map.width, bh / H * map.height, bx, by, bw, bh);
-    c.fillStyle = run.area === 1 ? '#00122238' : '#09090d22';
-    c.fillRect(0, 0, W, H);
-    if (p.cast > 0.1) { c.fillStyle = 'rgba(2,4,10,' + min(0.48, p.cast) + ')'; c.fillRect(0, 0, W, H); }
+    const map = this.art['map-' + run.area];
+    if (L.loopX) {
+      // 무한 반복 지하 통로: 카메라 시야에 걸쳐 가로 타일을 이음새 없이 무한 반복 렌더링
+      const tw = L.tileW;
+      const startTile = Math.floor((this.camX - 4) / tw);
+      const endTile = Math.floor((this.camX + v.w + 4) / tw);
+      for (let ti = startTile; ti <= endTile; ti++) {
+        c.drawImage(map, ti * tw, 0, tw, L.h);
+      }
+    } else {
+      const bx = clamp(this.camX - 3, 0, L.w - 1), by = clamp(this.camY - 3, 0, L.h - 1);
+      const bw = min(L.w - bx, v.w + 6), bh = min(L.h - by, v.h + 6);
+      if (bw > 0 && bh > 0) {
+        c.drawImage(map, bx / L.w * map.width, by / L.h * map.height, bw / L.w * map.width, bh / L.h * map.height, bx, by, bw, bh);
+      }
+    }
+    c.fillStyle = (run.area === 1 || run.area === 10) ? '#0012222c' : '#09090d1c';
+    c.fillRect(this.camX - 40, this.camY - 40, v.w + 80, v.h + 80);
+    if (p.cast > 0.1) {
+      c.fillStyle = 'rgba(2,4,10,' + min(0.48, p.cast) + ')';
+      c.fillRect(this.camX - 40, this.camY - 40, v.w + 80, v.h + 80);
+    }
     if (!prefs.reduce) this.weather(run);
 
     c.save();
@@ -269,25 +292,43 @@ export class Painter {
   }
 
   weather(run) {
-    const c = this.ctx, t = run.elapsed, m = run.area;
+    const c = this.ctx, t = run.elapsed, m = run.area, v = this.view, L = run.layout;
     c.save();
-    // 스테이지별 비상 비콘 광원 & 낙진 파티클
+    // 스테이지 형태별 비상 비콘 광원
     const beaconCol = areas[m]?.color || '#ff551e';
-    for (const x of [118, W - 118]) for (const y of [140, H - 140]) {
-      if (this.visible(x, y, 120)) this.glow(x, y, 88 + 9 * sin(t * 7 + y), beaconCol, 0.34);
+    if (L.loopX) {
+      const startX = Math.floor((this.camX - 160) / 320) * 320 + 160;
+      for (let x = startX; x <= this.camX + v.w + 160; x += 320) {
+        this.glow(x, L.cy - L.ry, 78 + 8 * sin(t * 7 + x), beaconCol, 0.28);
+        this.glow(x, L.cy + L.ry, 78 + 8 * sin(t * 7 + x + 2), beaconCol, 0.28);
+      }
+    } else if (L.shape === 'circle') {
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        const bx = L.cx + cos(a) * L.r, by = L.cy + sin(a) * L.r;
+        if (this.visible(bx, by, 120)) this.glow(bx, by, 86 + 8 * sin(t * 6 + i), beaconCol, 0.3);
+      }
+    } else {
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        const bx = L.cx + sx * (L.rx - 40), by = L.cy + sy * (L.ry - 30);
+        if (this.visible(bx, by, 120)) this.glow(bx, by, 88 + 9 * sin(t * 7 + by), beaconCol, 0.3);
+      }
     }
-    const dustPal = ['#ff642e', '#bfefff', '#ff6a38', '#a8ff2e', '#c994ff', '#ff8538', '#ff70c8', '#ff4258'];
+
+    // 카메라 시야 기준 무한 래핑 낙진·불티·눈송이 파티클
+    const spanW = max(W, v.w + 80), spanH = max(H, v.h + 80);
+    const mod = (n, d) => ((n % d) + d) % d;
+    const rise = m === 2 || m === 5 || m === 7 || m === 13 || m === 15;
     for (let i = 0; i < this.dust.length; i++) {
       const o = this.dust[i];
-      const x = (o.x - t * (8 + o.s * 12) + W * 20 + sin(o.a + t) * 9) % W;
-      const y = (H * 20 + o.y + o.s * t * (m === 2 || m === 5 || m === 7 ? -27 : 15) + cos(t * 0.9 + o.a) * 6) % H;
-      if (!this.visible(x, y, 22)) continue;
+      const x = this.camX - 40 + mod(o.x - this.camX - t * (10 + o.s * 14) + sin(o.a + t) * 9, spanW);
+      const y = this.camY - 40 + mod(o.y - this.camY + o.s * t * (rise ? -28 : 16) + cos(t * 0.9 + o.a) * 6, spanH);
       c.save();
       c.translate(x, y);
       c.rotate(o.a + t * o.s);
-      c.globalAlpha = 0.4 + 0.28 * sin(t * o.s + o.a);
-      c.fillStyle = o.big ? (dustPal[m] || '#ff642e') : '#aeb5ba';
-      c.fillRect(0, 0, o.s * 1.2, o.s * (m === 1 ? 1.2 : 2.2));
+      c.globalAlpha = 0.42 + 0.28 * sin(t * o.s + o.a);
+      c.fillStyle = o.big ? beaconCol : '#aeb5ba';
+      c.fillRect(0, 0, o.s * 1.2, o.s * (m === 1 || m === 10 ? 1.2 : 2.3));
       c.restore();
     }
     c.restore();

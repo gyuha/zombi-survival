@@ -1,14 +1,51 @@
-import { heroes, areas, phases, meta, enemies, artSkills, treasures, evolutions, fallback, clamp } from './book.js';
+import { heroes, areas, layouts, phases, meta, enemies, artSkills, treasures, evolutions, fallback, clamp } from './book.js';
 
 export const W = 1680, H = 1120, TAU = Math.PI * 2, TICK = 1 / 60;
 const { cos, sin, atan2, hypot, floor, round, min, max, abs } = Math;
 const sq = v => v * v, d2 = (a, b) => sq(b.x - a.x) + sq(b.y - a.y), dir = (a, b) => atan2(b.y - a.y, b.x - a.x);
 const colorRed = '#ff3b30', colorGold = '#ffd166';
 
-function confine(o) {
-  const margin = o.boss ? 35 : 0;
-  o.x = clamp(o.x, 143 + margin, W - 143 - margin);
-  o.y = clamp(o.y, 123 + margin, H - 120 - margin);
+function confine(o, L) {
+  const m = o.boss ? 42 : (o.r ? min(26, o.r) : 18);
+  if (L.shape === 'circle') {
+    const dx = o.x - L.cx, dy = o.y - L.cy;
+    const dist = hypot(dx, dy);
+    const maxR = L.r - m;
+    if (dist > maxR && dist > 1e-4) {
+      o.x = L.cx + (dx / dist) * maxR;
+      o.y = L.cy + (dy / dist) * maxR;
+    }
+  } else if (L.shape === 'octagon') {
+    let dx = clamp(o.x - L.cx, -(L.rx - m), L.rx - m);
+    let dy = clamp(o.y - L.cy, -(L.ry - m), L.ry - m);
+    const limit = L.cut - m * 1.414;
+    const sum = abs(dx) + abs(dy);
+    if (sum > limit) {
+      const excess = (sum - limit) * 0.5;
+      dx -= Math.sign(dx) * excess;
+      dy -= Math.sign(dy) * excess;
+    }
+    o.x = L.cx + dx;
+    o.y = L.cy + dy;
+  } else if (L.loopX) {
+    // 무한 가로 통로: X 좌표는 무제한, Y 좌표만 통로 벽으로 제한
+    o.y = clamp(o.y, L.cy - L.ry + m, L.cy + L.ry - m);
+  } else {
+    // 길쭉한 대교 / 고속도로 / 항구 부두 / 주차장
+    o.x = clamp(o.x, L.cx - L.rx + m, L.cx + L.rx - m);
+    o.y = clamp(o.y, L.cy - L.ry + m, L.cy + L.ry - m);
+  }
+  // 부두 컨테이너 · 주차장 기둥 등 고체 장애물 충돌 밀어내기
+  if (L.pillars) {
+    for (const pl of L.pillars) {
+      const hx = pl.w * 0.5 + m, hy = pl.h * 0.5 + m;
+      const dx = o.x - pl.x, dy = o.y - pl.y;
+      if (abs(dx) < hx && abs(dy) < hy) {
+        if (hx - abs(dx) < hy - abs(dy)) o.x = pl.x + (dx >= 0 ? hx : -hx);
+        else o.y = pl.y + (dy >= 0 ? hy : -hy);
+      }
+    }
+  }
 }
 
 export function seedRandom(seed) {
@@ -94,6 +131,7 @@ export class Run {
 
   startArea(n) {
     this.area = n;
+    this.layout = layouts[n] || layouts[0];
     this.clock = 0;
     this.wave = 0;
     this.boss = null;
@@ -116,12 +154,13 @@ export class Run {
     this.ultPulse = 0;
     this.shake = 0;
     this.freeze = 0;
+    const sx = this.layout.cx, sy = this.layout.cy;
     Object.assign(this.p, {
-      x: W / 2, y: H / 2, dx: 0, dy: 0, aim: 0, moving: false, anim: 0, step: 0, face: 1,
+      x: sx, y: sy, dx: 0, dy: 0, aim: 0, moving: false, anim: 0, step: 0, face: 1,
       dash: 0, dashCD: 0, immune: 1.4, attack: 0.38, cast: 0, hit: 0
     });
-    Object.assign(this.dog, { x: W / 2 - 53, y: H / 2 + 19, face: 1, leap: 0 });
-    for (let i = 0; i < 20 + n * 4; i++) {
+    Object.assign(this.dog, { x: sx - 53, y: sy + 19, face: 1, leap: 0 });
+    for (let i = 0; i < 20 + min(n, 8) * 3; i++) {
       const a = i * 2.4, dist = i < 3 ? 165 + i * 43 : 286 + this.rand() * 195;
       this.spawn(i % 5 === 4 ? 1 : 0, a, dist, false, true);
     }
@@ -216,7 +255,7 @@ export class Run {
     for (let j = 0; j < 14; j++) {
       e.x = p.x + cos(a) * distance;
       e.y = p.y + sin(a) * distance;
-      confine(e);
+      confine(e, this.layout);
       if (d2(p, e) > sq(min(distance * 0.82, boss ? 280 : 315))) break;
       a += 2.39;
     }
@@ -227,7 +266,9 @@ export class Run {
 
   summonBoss() {
     this.bossStarted = true;
-    this.boss = this.spawn(5, dir(this.p, { x: W / 2, y: H / 2 }) - 0.6, 330);
+    const L = this.layout;
+    const targetAng = L.loopX ? (this.p.face >= 0 ? 0 : Math.PI) : dir(this.p, { x: L.cx, y: L.cy }) - 0.6;
+    this.boss = this.spawn(5, targetAng, 340);
     this.notify('boss', this.area);
     this.shake = 5;
     this.fx('ring', this.boss.x, this.boss.y, 0.9, { r: 115, color: areas[this.area].color });
@@ -354,7 +395,7 @@ export class Run {
       const a = dir(source, p);
       p.x += cos(a) * 6;
       p.y += sin(a) * 6;
-      confine(p);
+      confine(p, this.layout);
     }
     if (p.hp === 0) {
       if (this.skills.feather && !p.revived) {
@@ -510,7 +551,7 @@ export class Run {
       this.fx('trail', p.x, p.y, 0.217, { a, face: p.face, color: this.hero.color });
       p.x += cos(a) * step;
       p.y += sin(a) * step;
-      confine(p);
+      confine(p, this.layout);
       p.dash = max(0, p.dash - dt);
       for (const e of this.foes) {
         if (e.hp <= 0 || e.spawn > 0 || p.dashHits.has(e.uid) || d2(e, p) > sq(e.r + 54)) continue;
@@ -530,7 +571,7 @@ export class Run {
         const movement = this.speed * dt * (p.cast > 0.21 ? 0.52 : 1);
         p.x += p.dx * movement;
         p.y += p.dy * movement;
-        confine(p);
+        confine(p, this.layout);
       }
       const aim = this.nearest(p, this.ranger ? 530 : this.reach + 59);
       if (!p.anim && p.moving && !aim) p.aim = atan2(p.dy, p.dx);
@@ -643,7 +684,7 @@ export class Run {
         }
       }
     }
-    this.bullets = this.bullets.filter(b => b.left > 0 && b.x > 0 && b.y > 0 && b.x < W && b.y < H);
+    this.bullets = this.bullets.filter(b => b.left > 0 && abs(b.x - p.x) < 1450 && abs(b.y - p.y) < 1200);
   }
 
   pickups(dt) {
@@ -849,8 +890,10 @@ export class Run {
 
   separate(e) {
     const gx = floor(e.x / 56), gy = floor(e.y / 56);
+    const wrapX = x => ((x % 32) + 32) % 32;
+    const wrapY = y => ((y % 24) + 24) % 24;
     for (let j = gy - 1; j <= gy + 1; j++) for (let i = gx - 1; i <= gx + 1; i++) {
-      const items = this.grid[j * 32 + i];
+      const items = this.grid[wrapY(j) * 32 + wrapX(i)];
       if (!items) continue;
       for (const o of items) {
         const x = e.x - o.x, y = e.y - o.y, q = x * x + y * y, r = (e.r + o.r) * 1.018;
@@ -860,7 +903,7 @@ export class Run {
         o.x -= x * v * (1 - ratio); o.y -= y * v * (1 - ratio);
       }
     }
-    this.grid[gy * 32 + gx].push(e);
+    this.grid[wrapY(gy) * 32 + wrapX(gx)].push(e);
   }
 
   enemies(dt) {
@@ -874,7 +917,7 @@ export class Run {
       if (abs(e.knockX) + abs(e.knockY) > 0.1) {
         e.x += e.knockX * dt; e.y += e.knockY * dt;
         e.knockX *= 0.832; e.knockY *= 0.832;
-        confine(e);
+        confine(e, this.layout);
       }
       if (e.ice > 0) { e.ice = max(0, e.ice - dt); this.separate(e); continue; }
       e.stun = max(0, e.stun - dt);
@@ -921,7 +964,7 @@ export class Run {
           if (dist < e.r + 17 && e.kind !== 3 && !e.boss) this.hurt(e.dmg, e);
         }
       }
-      confine(e);
+      confine(e, this.layout);
       if (e.charge <= 0 && !e.attack) this.separate(e);
     }
     for (const h of this.hazards) {
