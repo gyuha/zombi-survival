@@ -55,6 +55,11 @@ export class GamepadController {
     } catch { /* 일부 브라우저/컨트롤러 미지원 무시 */ }
   }
 
+  resetNav(now = performance.now()) {
+    this.navNext.x = now + NAV_INITIAL_MS;
+    this.navNext.y = now + NAV_INITIAL_MS;
+  }
+
   poll(now = performance.now()) {
     const s = this.state;
     s.x = 0; s.y = 0; s.aim = null;

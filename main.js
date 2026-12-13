@@ -185,6 +185,7 @@ function open(id, param, replace = false) {
   screen.hidden = false;
   if (replace && screen.firstElementChild) screen.firstElementChild.scrollTop = prior;
   if (id === 'choose') choiceStart = performance.now();
+  padCtrl.resetNav();
   const chosen = screen.querySelector('.prime,.choice,[aria-pressed="true"],.bio.on,.level.on') || screen.querySelector('button:not(.close):enabled,input') || screen.querySelector('button');
   if (chosen) chosen.focus({ preventScroll: true });
   if (replace) screen.querySelector('.panel')?.getAnimations?.().forEach(a => a.finish());
@@ -468,8 +469,13 @@ function handleGamepad(gp) {
       return;
     }
     if (dialog === 'choose') {
-      if (gp.navX || gp.navY) cycleFocus(all('.choice'), (gp.navX || gp.navY) < 0 ? -1 : 1);
-      if (gp.confirm) document.activeElement?.click();
+      const cards = all('.choice');
+      const dir = gp.navX || gp.navY || (gp.tabR ? 1 : gp.tabL ? -1 : 0);
+      if (dir) cycleFocus(cards, dir < 0 ? -1 : 1, true);
+      if (gp.confirm) {
+        const target = cards.includes(document.activeElement) ? document.activeElement : cards[0];
+        target?.click();
+      }
       if (gp.reroll) act('reroll');
       return;
     }
@@ -481,7 +487,7 @@ function handleGamepad(gp) {
       return;
     }
     if (gp.navY || gp.navX) {
-      cycleFocus(Array.from(screen.querySelectorAll('button:enabled:not(.close),input:enabled')), (gp.navY || gp.navX) < 0 ? -1 : 1);
+      cycleFocus(Array.from(screen.querySelectorAll('button:enabled:not(.close),input:enabled')), (gp.navY || gp.navX) < 0 ? -1 : 1, true);
     }
     if (gp.confirm) {
       if (activeEl?.type === 'checkbox') {
@@ -600,9 +606,15 @@ menu.forEach((b, i) => {
   b.addEventListener('focus', () => { if (!dialog) selectMenu(i, false); });
 });
 
-function cycleFocus(items, d) {
+function cycleFocus(items, d, fx = false) {
+  if (!items.length) return;
   const i = items.indexOf(document.activeElement);
-  if (items.length) items[(i < 0 ? (d < 0 ? items.length - 1 : 0) : (i + d + items.length) % items.length)]?.focus();
+  const next = items[i < 0 ? (d < 0 ? items.length - 1 : 0) : (i + d + items.length) % items.length];
+  if (next) {
+    if (fx && next !== document.activeElement) sound.sound('hover');
+    next.focus({ preventScroll: true });
+    next.scrollIntoView?.({ block: 'nearest' });
+  }
 }
 
 document.addEventListener('keydown', e => {
