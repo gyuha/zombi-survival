@@ -122,7 +122,7 @@ function buildMap(area) {
     c.restore();
 
     drawPerimeter(c, '#20303d', '#49c5eb', '#0b131c');
-  } else {
+  } else if (area === 2) {
     // 3장: 중앙병원 옥상 헬기장 (콘크리트 슬래브 + 대형 H 헬기패드 + 적색 비상등)
     const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.68);
     bg.addColorStop(0, '#272326');
@@ -172,6 +172,170 @@ function buildMap(area) {
     }
 
     drawPerimeter(c, '#2e2428', '#ff3b45', '#150d10');
+  } else if (area === 3) {
+    // 4장: 오염된 하수 처리장 (어두운 콘크리트 + 철제 격자 + 발광 독성 슬러지 수로)
+    const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.66);
+    bg.addColorStop(0, '#19241a');
+    bg.addColorStop(0.65, '#111a13');
+    bg.addColorStop(1, '#090f0a');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+
+    // 철제 그레이팅 격자
+    c.strokeStyle = 'rgba(130, 210, 85, 0.07)';
+    c.lineWidth = 1.5;
+    for (let x = 0; x < W; x += 48) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+    for (let y = 0; y < H; y += 48) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+    // 독성 폐수 수로 (상·하)
+    for (const sy of [165, H - 165]) {
+      c.fillStyle = 'rgba(118, 224, 34, 0.16)';
+      c.fillRect(140, sy - 24, W - 280, 48);
+      c.strokeStyle = 'rgba(168, 255, 48, 0.34)';
+      c.lineWidth = 2;
+      c.strokeRect(140, sy - 24, W - 280, 48);
+    }
+    // 독성 웅덩이
+    for (let i = 0; i < 16; i++) {
+      const rx = 200 + rng() * (W - 400), ry = 210 + rng() * (H - 420), rr = 26 + rng() * 58;
+      const g = c.createRadialGradient(rx, ry, 4, rx, ry, rr);
+      g.addColorStop(0, 'rgba(150, 245, 42, 0.22)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(rx, ry, rr, 0, Math.PI * 2); c.fill();
+    }
+    c.save();
+    c.font = '900 40px "Apple SD Gothic Neo", sans-serif';
+    c.fillStyle = 'rgba(168, 255, 48, 0.15)';
+    c.textAlign = 'center';
+    c.fillText('TOXIC TREATMENT · SECTOR 04', W / 2, H / 2 - 10);
+    c.restore();
+    drawPerimeter(c, '#213022', '#a8ff2e', '#0c140d');
+  } else if (area === 4) {
+    // 5장: 정전된 발전소 터빈실 (고압 코일 링 + 보랏빛 전력 도관)
+    const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.68);
+    bg.addColorStop(0, '#1c192b');
+    bg.addColorStop(0.65, '#12101f');
+    bg.addColorStop(1, '#090712');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+
+    // 전력 케이블 라인
+    c.strokeStyle = 'rgba(185, 112, 255, 0.22)';
+    c.lineWidth = 4;
+    for (const dy of [-180, 0, 180]) {
+      c.beginPath(); c.moveTo(120, H / 2 + dy); c.lineTo(W - 120, H / 2 + dy); c.stroke();
+    }
+    // 중앙 터빈 원형 코일
+    c.save();
+    c.translate(W / 2, H / 2);
+    for (const r of [140, 220, 300]) {
+      c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2);
+      c.strokeStyle = 'rgba(185, 112, 255, 0.24)';
+      c.lineWidth = r === 220 ? 8 : 3;
+      c.stroke();
+    }
+    c.restore();
+    c.save();
+    c.font = '900 38px "Apple SD Gothic Neo", sans-serif';
+    c.fillStyle = 'rgba(195, 138, 255, 0.16)';
+    c.textAlign = 'center';
+    c.fillText('HIGH VOLTAGE · TURBINE HALL', W / 2, H / 2 + 12);
+    c.restore();
+    drawPerimeter(c, '#25213a', '#b970ff', '#0d0b17');
+  } else if (area === 5) {
+    // 6장: 불타는 컨테이너 부두 (항구 야적장 구획선 + 그을린 화염 자국)
+    const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.68);
+    bg.addColorStop(0, '#2a1d19');
+    bg.addColorStop(0.65, '#1b1311');
+    bg.addColorStop(1, '#0e0908');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+
+    // 컨테이너 야적 구획 박스
+    c.strokeStyle = 'rgba(242, 175, 58, 0.26)';
+    c.lineWidth = 4;
+    for (let x = 220; x < W - 360; x += 320) {
+      c.strokeRect(x, 180, 220, 140);
+      c.strokeRect(x, H - 320, 220, 140);
+    }
+    // 화염 그을음
+    for (let i = 0; i < 20; i++) {
+      const rx = 180 + rng() * (W - 360), ry = 160 + rng() * (H - 320), rr = 28 + rng() * 64;
+      const g = c.createRadialGradient(rx, ry, 2, rx, ry, rr);
+      g.addColorStop(0, 'rgba(255, 92, 28, 0.2)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(rx, ry, rr, 0, Math.PI * 2); c.fill();
+    }
+    c.save();
+    c.font = '900 40px "Apple SD Gothic Neo", sans-serif';
+    c.fillStyle = 'rgba(255, 128, 56, 0.16)';
+    c.textAlign = 'center';
+    c.fillText('HARBOR DOCKYARD · PIER 06', W / 2, H / 2 + 10);
+    c.restore();
+    drawPerimeter(c, '#33221c', '#ff6424', '#140c0a');
+  } else if (area === 6) {
+    // 7장: 봉인된 생체 연구소 B5 (멸균 타일 + 마젠타 격리 격자)
+    const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.68);
+    bg.addColorStop(0, '#221828');
+    bg.addColorStop(0.65, '#15101b');
+    bg.addColorStop(1, '#0b0810');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+
+    c.strokeStyle = 'rgba(255, 86, 188, 0.11)';
+    c.lineWidth = 1.5;
+    for (let x = 0; x < W; x += 72) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+    for (let y = 0; y < H; y += 72) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+    // 연구실 격리 챔버 링
+    c.save();
+    c.translate(W / 2, H / 2);
+    c.strokeStyle = 'rgba(255, 69, 181, 0.32)';
+    c.lineWidth = 6;
+    c.strokeRect(-260, -160, 520, 320);
+    c.beginPath(); c.arc(0, 0, 120, 0, Math.PI * 2); c.stroke();
+    c.restore();
+
+    c.save();
+    c.font = '900 38px "Apple SD Gothic Neo", sans-serif';
+    c.fillStyle = 'rgba(255, 92, 192, 0.17)';
+    c.textAlign = 'center';
+    c.fillText('BIO-CONTAINMENT LAB · B5', W / 2, H / 2 + 12);
+    c.restore();
+    drawPerimeter(c, '#2d1c33', '#ff45b5', '#120a16');
+  } else {
+    // 8장(최종): 그라운드 제로 · 최후의 방공호 (거대 원형 방폭 격벽 + 혈적색 경고 링)
+    const bg = c.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, W * 0.68);
+    bg.addColorStop(0, '#2b141a');
+    bg.addColorStop(0.62, '#180c10');
+    bg.addColorStop(1, '#0b0508');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+
+    c.save();
+    c.translate(W / 2, H / 2);
+    for (const r of [140, 260, 380]) {
+      c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2);
+      c.strokeStyle = r === 260 ? 'rgba(255, 46, 76, 0.42)' : 'rgba(245, 194, 86, 0.24)';
+      c.lineWidth = r === 260 ? 12 : 4;
+      c.stroke();
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      c.beginPath(); c.moveTo(Math.cos(a) * 140, Math.sin(a) * 140); c.lineTo(Math.cos(a) * 380, Math.sin(a) * 380);
+      c.strokeStyle = 'rgba(255, 46, 76, 0.22)'; c.lineWidth = 4; c.stroke();
+    }
+    c.restore();
+
+    c.save();
+    c.font = '900 42px "Apple SD Gothic Neo", sans-serif';
+    c.fillStyle = 'rgba(255, 64, 88, 0.18)';
+    c.textAlign = 'center';
+    c.fillText('GROUND ZERO · FINAL BUNKER', W / 2, H / 2 + 12);
+    c.restore();
+    drawPerimeter(c, '#36161d', '#ff2e4c', '#15080b');
   }
 
   return cv;
@@ -490,9 +654,7 @@ function drawBossOrElite(c, idx, isBoss) {
 }
 
 export function buildMaps() {
-  return {
-    'map-0': buildMap(0),
-    'map-1': buildMap(1),
-    'map-2': buildMap(2),
-  };
+  const maps = {};
+  for (let i = 0; i < 8; i++) maps['map-' + i] = buildMap(i);
+  return maps;
 }

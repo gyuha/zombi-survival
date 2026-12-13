@@ -301,7 +301,7 @@ function updateHud() {
   bar($('xpFill'), g.xp / g.need);
   updateText('killNum', comma(g.kills));
   updateText('creditNum', comma(g.credits));
-  updateText('stageName', ['SECTOR 01', 'SECTOR 02', 'SECTOR 03'][g.area] + ' · ' + a.title);
+  updateText('stageName', 'SECTOR 0' + (g.area + 1) + ' · ' + a.title);
   $('time').hidden = !!boss;
   $('stageProgress').hidden = !!boss;
   $('bossBar').hidden = !boss;

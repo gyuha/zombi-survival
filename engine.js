@@ -67,13 +67,13 @@ export class Run {
   }
 
   get need() { const n = this.level - 1; return floor(8 + n * 6 + n * n * 0.5 + n * n * n * 0.025); }
-  get reach() { return this.hero.reach * (1 + (this.skills.arc || 0) * 0.18); }
-  get strength() { return this.hero.attack * (1 + (this.skills.sword || 0) * 0.2 + this.mods.power * 0.01 + (this.skills.sun ? 0.12 : 0)); }
-  get cadence() { return this.hero.cadence / (1 + this.mods.haste / 100 + 0.18 * (this.skills.speed || 0) + (this.p.haste > 0 ? 0.4 : 0)); }
+  get reach() { return this.hero.reach * (1 + (this.skills.arc || 0) * 0.18 + (this.skills.magnetCore ? 0.15 : 0)); }
+  get strength() { return this.hero.attack * (1 + (this.skills.sword || 0) * 0.2 + this.mods.power * 0.01 + (this.skills.sun ? 0.12 : 0) + (this.skills.scope ? 0.15 : 0)); }
+  get cadence() { return this.hero.cadence / (1 + this.mods.haste / 100 + 0.18 * (this.skills.speed || 0) + (this.p.haste > 0 ? 0.4 : 0) + (this.skills.booster ? 0.18 : 0)); }
   get remaining() { return max(0, areas[this.area].time - this.clock); }
-  get vacuum() { return 163 * (1 + this.mods.paws / 100); }
-  get speed() { return this.hero.pace * (1 + 0.04 * (this.skills.speed || 0)); }
-  get crit() { return 0.09 + 0.12 * (this.skills.crit || 0); }
+  get vacuum() { return 163 * (1 + this.mods.paws / 100 + (this.skills.magnetCore ? 0.6 : 0)); }
+  get speed() { return this.hero.pace * (1 + 0.04 * (this.skills.speed || 0) + (this.skills.booster ? 0.14 : 0)); }
+  get crit() { return 0.09 + 0.12 * (this.skills.crit || 0) + (this.skills.scope ? 0.18 : 0); }
   get owned() { return Object.keys(this.skills).filter(k => k !== 'tea'); }
   get summary() {
     return {
@@ -173,6 +173,7 @@ export class Run {
     this.choices = [];
     this.skills[c.id] = (this.skills[c.id] || 0) + 1;
     if (c.id === 'health') { p.maxHp += 25; this.heal(45); }
+    if (c.id === 'kevlar') { p.maxHp += 45; this.heal(45); }
     if (c.id === 'ward') p.ward = true;
     if (c.id === 'tea') { this.heal(50); this.charge(50); }
     if (c.id in this.cool) this.cool[c.id] = 0.15;
@@ -188,16 +189,21 @@ export class Run {
 
   spawn(kind, angle = null, dist = null, elite = false, initial = false) {
     const p = this.p, boss = kind === 5, m = this.area;
+    const bossPace = [72, 105, 96, 84, 114, 88, 118, 108][m] ?? 96;
+    const bossR = [52, 47, 54, 58, 54, 58, 50, 60][m] ?? 54;
+    const bossSize = [179, 194, 201, 210, 208, 214, 206, 226][m] ?? 204;
+    const bossDmg = [18, 20, 22, 24, 26, 28, 30, 34][m] ?? 26;
     const base = boss
-      ? { hp: areas[m].hp, pace: [72, 105, 96][m], r: [52, 47, 54][m], size: [179, 194, 201][m], dmg: [18, 20, 22][m], xp: 0 }
+      ? { hp: areas[m].hp, pace: bossPace, r: bossR, size: bossSize, dmg: bossDmg, xp: 0 }
       : enemies[kind];
     const phase = phases[this.difficulty];
-    const mult = (1 + phase.hp * 0.01) * (boss ? 1 : (1 + m * 0.89 + m * m * 0.09 + min(1, this.clock / areas[m].time) * 0.41)) * (elite ? 3.87 : 1);
+    const mult = (1 + phase.hp * 0.01) * (boss ? 1 : (1 + m * 0.72 + m * m * 0.06 + min(1, this.clock / areas[m].time) * 0.41)) * (elite ? 3.87 : 1);
     let a = angle ?? this.rand() * TAU, distance = dist ?? 430 + this.rand() * 222;
+    const elitePace = [78, 114, 89, 86, 108, 92, 118, 104][m] ?? 96;
     const e = {
       uid: ++this.uid, kind, boss, elite,
       r: base.r * (elite ? 1.28 : 1), size: base.size * (elite ? 1.29 : 1),
-      pace: (elite ? [78, 114, 89][m] : base.pace) * (0.91 + this.rand() * 0.18) * (1.09 + m * 0.121 + phase.speed * 0.01),
+      pace: (elite ? elitePace : base.pace) * (0.91 + this.rand() * 0.18) * (1.09 + min(m, 5) * 0.095 + phase.speed * 0.01),
       hp: round(base.hp * mult), maxHp: round(base.hp * mult),
       dmg: round(base.dmg * (1 + (boss ? 0 : m * 0.13) + phase.dmg * 0.01)),
       xp: base.xp * (elite ? 3 : 1),
@@ -386,9 +392,10 @@ export class Run {
     this.combo = this.comboTime > 0 ? this.combo + 1 : 1;
     this.comboTime = 2.8;
     this.best = max(this.best, this.combo);
-    this.gain(e.boss ? [38, 64, 125][this.area] : e.elite ? 8 : 0.28);
+    this.gain(e.boss ? ([38, 64, 95, 130, 165, 205, 250, 340][this.area] ?? 150) : e.elite ? 8 : 0.28);
     this.charge(e.boss ? 22 : e.elite ? 10 : 0.76);
     if (this.skills.drain && this.kills % 18 === 0) this.heal(this.skills.drain + 1);
+    if (this.skills.siphon && this.kills % 12 === 0) this.heal(3);
     this.fx('shade', e.x, e.y, e.boss ? 0.77 : 0.26, { op: e });
     this.sparks(e.x, e.y, e.boss ? 54 : e.elite ? 18 : 5, e.elite || e.boss ? colorGold : '#92d938', 0, TAU, e.boss ? 1.65 : 0.67);
     if (e.boss) { this.bossKills++; return; }
@@ -697,7 +704,7 @@ export class Run {
           this.hazard(p.x + cos(theta) * 194, p.y + sin(theta) * 194, 70, 1.42, e.dmg, 'frost');
         }
       }
-    } else {
+    } else if (m === 2) {
       if (phase === 0) this.windup(e, 'rush', 0.66, 63, min(686, d + 160), a);
       if (phase === 1) this.windup(e, 'cleave', 0.78, 295, 0, a);
       if (phase === 2) {
@@ -711,6 +718,84 @@ export class Run {
         for (let j = 0; j < (e.angry ? 10 : 6); j++) {
           const theta = TAU * j / (e.angry ? 10 : 6) + a;
           this.hazard(p.x + cos(theta) * 255, p.y + sin(theta) * 255, 82, 1.35, e.dmg);
+        }
+      }
+    } else if (m === 3) {
+      // 4장 보스: 역병 리바이어던 (산성 포자 융단 + 독성 폭발 + 방사형 독탄)
+      if (phase === 0) {
+        this.windup(e, 'slam', 0.88, 220);
+        const n = e.angry ? 9 : 6;
+        for (let j = 0; j < n; j++) {
+          const theta = TAU * j / n + a;
+          this.hazard(p.x + cos(theta) * 195, p.y + sin(theta) * 195, 84, 1.15, e.dmg - 2, 'acid');
+        }
+      } else if (phase === 1) this.windup(e, 'rush', 0.72, 58, min(580, d + 180), a);
+      else if (phase === 2) this.windup(e, 'radial', 0.72, 128);
+      else {
+        this.windup(e, 'fan', 0.72, 86, 0, a);
+        this.hazard(p.x, p.y, 96, 0.96, e.dmg, 'acid');
+      }
+    } else if (m === 4) {
+      // 5장 보스: 볼트 저거너트 (초고속 전격 돌진 + 십자 방전 + 광역 절단)
+      if (phase === 0 || phase === 2) {
+        this.windup(e, 'rush', 0.56, 52, min(720, d + 240), a);
+      } else if (phase === 1) {
+        this.windup(e, 'cleave', 0.72, 290, 0, a);
+        for (let j = 0; j < 4; j++) {
+          const theta = j * Math.PI * 0.5;
+          this.hazard(p.x + cos(theta) * 165, p.y + sin(theta) * 165, 82, 1.05, e.dmg, 'frost');
+        }
+      } else {
+        this.windup(e, 'radial', 0.68, 130);
+        this.hazard(p.x, p.y, 92, 0.92, e.dmg, 'frost');
+      }
+    } else if (m === 5) {
+      // 6장 보스: 인페르노 골리앗 (화염 앵커 강타 + 연쇄 화염 고리 + 부채꼴 화염탄)
+      if (phase === 0) {
+        this.windup(e, 'slam', 0.85, 235);
+        const n = e.angry ? 10 : 7;
+        for (let j = 0; j < n; j++) {
+          const theta = TAU * j / n + a;
+          this.hazard(e.x + cos(theta) * 290, e.y + sin(theta) * 290, 82, 1.2, e.dmg - 2);
+        }
+      } else if (phase === 1) this.windup(e, 'fan', 0.68, 86, 0, a);
+      else if (phase === 2) this.windup(e, 'rush', 0.68, 60, min(640, d + 180), a);
+      else {
+        this.windup(e, 'cleave', 0.76, 310, 0, a);
+        for (let j = 0; j < 5; j++) this.hazard(p.x + cos(a + Math.PI / 2) * (j - 2) * 145, p.y + sin(a + Math.PI / 2) * (j - 2) * 145, 78, 1.0 + abs(j - 2) * 0.18, e.dmg);
+      }
+    } else if (m === 6) {
+      // 7장 보스: 키메라 프로토타입 (연속 도약 돌진 + 쌍낫 광역 절단 + 생체 탄막)
+      if (phase === 0 || phase === 1) this.windup(e, 'rush', phase === 0 ? 0.58 : 0.48, 48, min(740, d + 260), a);
+      else if (phase === 2) {
+        this.windup(e, 'cleave', 0.68, 305, 0, a);
+        for (let j = 0; j < (e.angry ? 8 : 5); j++) {
+          const theta = TAU * j / (e.angry ? 8 : 5) + a;
+          this.hazard(p.x + cos(theta) * 215, p.y + sin(theta) * 215, 80, 1.18, e.dmg, 'acid');
+        }
+      } else this.windup(e, 'fan', 0.66, 84, 0, a);
+    } else {
+      // 8장 최종 보스: 오메가 숙주 · 제로 (돌진 + 거대 혈광 절단 + 전방위 탄막 + 십자 폭격)
+      if (phase === 0) {
+        this.windup(e, 'rush', 0.56, 64, min(760, d + 220), a);
+        this.hazard(p.x, p.y, 94, 0.96, e.dmg);
+      } else if (phase === 1) {
+        this.windup(e, 'cleave', 0.7, 330, 0, a);
+        for (let j = 0; j < 6; j++) {
+          const theta = TAU * j / 6 + a;
+          this.hazard(p.x + cos(theta) * 230, p.y + sin(theta) * 230, 84, 1.15, e.dmg);
+        }
+      } else if (phase === 2) {
+        this.windup(e, 'radial', 0.66, 150);
+        for (let j = 0; j < 5; j++) {
+          this.hazard(p.x + cos(a + Math.PI / 2) * (j - 2) * 155, p.y + sin(a + Math.PI / 2) * (j - 2) * 155, 86, 0.88 + abs(j - 2) * 0.2, e.dmg);
+        }
+      } else {
+        this.windup(e, 'fan', 0.66, 90, 0, a);
+        const n = e.angry ? 12 : 8;
+        for (let j = 0; j < n; j++) {
+          const theta = TAU * j / n + a;
+          this.hazard(p.x + cos(theta) * 265, p.y + sin(theta) * 265, 84, 1.25, e.dmg);
         }
       }
     }
@@ -807,12 +892,13 @@ export class Run {
         if (e.cool <= 0) {
           if (e.boss) this.bossMove(e);
           else if (e.elite) {
-            if (this.area === 0 && dist < 381) {
+            const em = this.area % 3;
+            if (em === 0 && dist < 381) {
               this.windup(e, 'fan', 0.76, 56);
-            } else if (this.area === 1 && dist < 388) {
+            } else if (em === 1 && dist < 388) {
               this.windup(e, 'rush', 0.66, 39, dist + 153);
               this.hazard(e.x, e.y, 91, 0.86, e.dmg - 4, 'frost');
-            } else if (this.area === 2 && dist < 476) {
+            } else if (em === 2 && dist < 476) {
               this.windup(e, 'radial', 0.77, 92);
               this.hazard(p.x, p.y, 98, 1.21, e.dmg);
             }
@@ -879,14 +965,16 @@ export class Run {
     if (this.mode === 'clearing' || this.mode === 'fallen') {
       this.delay -= dt;
       if (this.delay <= 0) {
-        if (this.mode === 'fallen' || this.area === 2) {
+        if (this.mode === 'fallen' || this.area >= areas.length - 1) {
           const win = this.mode === 'clearing';
           this.mode = 'end';
           this.notify('end', win ? 'win' : 'loss');
         } else {
           this.heal(Math.ceil(this.p.maxHp * 0.3));
           this.mode = 'prize';
-          this.choices = this.shuffle(treasures.filter(t => !this.skills[t.id])).slice(0, 3);
+          const pool = treasures.filter(t => !this.skills[t.id]);
+          this.choices = this.shuffle(pool).slice(0, 3);
+          if (!this.choices.length) this.choices = [fallback];
           this.notify('prize');
         }
       }

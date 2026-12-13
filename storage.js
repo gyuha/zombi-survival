@@ -1,4 +1,4 @@
-import { meta, heroes, price, index, clamp } from './book.js';
+import { meta, heroes, areas, price, index, clamp } from './book.js';
 
 const key = 'deadline.zombie.v1';
 
@@ -28,9 +28,9 @@ function entry(x) {
     hero: heroId(x.hero),
     date: amount(x.date, 9e13),
     outcome: ['win', 'loss', 'back'].includes(x.outcome) ? x.outcome : 'back',
-    area: amount(x.area, 2),
+    area: amount(x.area, areas.length - 1),
     level: amount(x.level, 999),
-    bosses: amount(x.bosses, 3),
+    bosses: amount(x.bosses, areas.length),
     time: amount(x.time),
     kills: amount(x.kills),
     damage: amount(x.damage),

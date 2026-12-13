@@ -84,7 +84,7 @@ function controls() {
 
 function rules() {
   return '<div class="rules">' + [
-    [2, '헬기장까지 생존하라', '세 구역을 돌파하고 우두머리 변이체를 처치하세요. 붉은 경고 구역이 차오르면 회피로 빠져나가세요.'],
+    [2, '그라운드 제로까지 생존하라', '여덟 개의 오염 구역을 돌파하고 각 구역의 우두머리 변이체를 처치하세요. 붉은 경고 구역이 차오르면 회피로 빠져나가세요.'],
     [8, '바이오 코어와 구급팩', '빛나는 코어를 회수하면 레벨이 오릅니다. 군견 볼트도 곁에서 코어를 주워 옵니다. 정예를 쓰러뜨리면 구급팩이 떨어집니다.'],
     [13, '구역을 돌파할 때', '우두머리를 격파하면 흩어진 경험치가 모두 회수되고 다음 구역으로 이동할 때 최대 체력의 30%가 회복됩니다. 기밀 보급품 하나를 고르세요.'],
     [12, '작전이 끝나면', '레벨과 전술 장비는 초기화됩니다. 획득한 스크랩으로 공방에서 영구 개조를 진행하세요. 도중에 철수해도 스크랩은 남습니다.']
@@ -140,9 +140,9 @@ export function choices(r) {
 export function result(r, v, unlock) {
   const win = r.outcome === 'win', back = r.outcome === 'back';
   return panel('result ' + r.outcome, win ? '헬기 탈출 성공' : back ? '긴급 철수 완료' : '생존 실패',
-    win ? '최상위 포식자를 쓰러뜨리고 구조 헬기에 탑승했습니다.' : back ? '군견 볼트와 함께 안전 지대로 복귀했습니다.' : areas[r.area].title + '에서 감염체 무리에 포위되었습니다. 공방에서 장비를 개조하세요.',
+    win ? '오메가 숙주 · 제로를 격파하고 최후의 방공호를 봉쇄했습니다.' : back ? '군견 볼트와 함께 안전 지대로 복귀했습니다.' : areas[r.area].title + '에서 감염체 무리에 포위되었습니다. 공방에서 장비를 개조하세요.',
     '<div class="spoils"><span>확보 스크랩</span>' + coin(r.credits) + '</div>' +
-    stats([['생존 시간', prettyTime(r.time)], ['처치', comma(r.kills)], ['연속 처치', comma(r.best)], ['우두머리', r.bosses + ' / 3']]) +
+    stats([['생존 시간', prettyTime(r.time)], ['처치', comma(r.kills)], ['연속 처치', comma(r.best)], ['우두머리', r.bosses + ' / ' + areas.length]]) +
     (unlock ? '<button class="newMode" data-act="challenge">새 오염 단계 개방 · ' + difficultyNames[v.highest] + '</button>' : '') +
     '<p class="note">보유 스크랩 ' + coin(v.balance) + '　·　레벨과 전술 장비는 다음 작전에서 초기화됩니다.</p>' +
     actionRow(btn('start', '다시 출격', true), btn('forge', '보급품 공방'), btn('home', '시작 화면')), false, heroes[r.hero].title + ' ' + heroes[r.hero].name + '　·　Lv. ' + r.level);

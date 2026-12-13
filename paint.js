@@ -259,29 +259,32 @@ export class Painter {
       const ang = atan2(run.boss.y - v.y - v.h * 0.5, run.boss.x - v.x - v.w * 0.5);
       const d = min((this.w * 0.5 - 25) / abs(cos(ang)), (this.h * 0.5 - 92) / abs(sin(ang)));
       const x = this.w / 2 + cos(ang) * d, y = this.h / 2 + sin(ang) * d;
-      circle(c, x, y, 18, '#1a0c10', '#ff4742', 2);
-      this.sprite('bosses', run.area, x, y + 14, 28, 1);
+      circle(c, x, y, 18, '#1a0c10', areas[run.area].color, 2);
+      const bSheet = run.area < 3 ? 'bosses' : 'bosses-extra';
+      const bIdx = run.area < 3 ? run.area : (run.area - 3);
+      this.sprite(bSheet, bIdx, x, y + 14, 28, 1);
     }
   }
 
   weather(run) {
     const c = this.ctx, t = run.elapsed, m = run.area;
     c.save();
-    // 비상 플레어 / 비콘 광원
-    const beaconCol = m === 0 ? '#ff551e' : m === 1 ? '#45c8ff' : '#ff2938';
+    // 스테이지별 비상 비콘 광원 & 낙진 파티클
+    const beaconCol = areas[m]?.color || '#ff551e';
     for (const x of [118, W - 118]) for (const y of [140, H - 140]) {
       if (this.visible(x, y, 120)) this.glow(x, y, 88 + 9 * sin(t * 7 + y), beaconCol, 0.34);
     }
+    const dustPal = ['#ff642e', '#bfefff', '#ff6a38', '#a8ff2e', '#c994ff', '#ff8538', '#ff70c8', '#ff4258'];
     for (let i = 0; i < this.dust.length; i++) {
       const o = this.dust[i];
       const x = (o.x - t * (8 + o.s * 12) + W * 20 + sin(o.a + t) * 9) % W;
-      const y = (H * 20 + o.y + o.s * t * (m === 2 ? -27 : 15) + cos(t * 0.9 + o.a) * 6) % H;
+      const y = (H * 20 + o.y + o.s * t * (m === 2 || m === 5 || m === 7 ? -27 : 15) + cos(t * 0.9 + o.a) * 6) % H;
       if (!this.visible(x, y, 22)) continue;
       c.save();
       c.translate(x, y);
       c.rotate(o.a + t * o.s);
       c.globalAlpha = 0.4 + 0.28 * sin(t * o.s + o.a);
-      c.fillStyle = m === 0 ? (o.big ? '#ff642e' : '#aeb5ba') : m === 1 ? '#bfefff' : '#ff6a38';
+      c.fillStyle = o.big ? (dustPal[m] || '#ff642e') : '#aeb5ba';
       c.fillRect(0, 0, o.s * 1.2, o.s * (m === 1 ? 1.2 : 2.2));
       c.restore();
     }
@@ -363,8 +366,10 @@ export class Painter {
   monster(e, run) {
     const c = this.ctx, ratio = e.hp / e.maxHp, m = run.area;
     const alt = e.attack || e.charge > 0 || (e.stun > 0 && e.kind !== 4);
-    const sheet = e.boss ? 'bosses' : e.elite ? 'guardians' : alt ? 'leap' : 'spirits';
-    const index = (e.boss || e.elite) ? (alt ? 3 : 0) + m : e.kind;
+    const sheet = e.boss ? (m < 3 ? 'bosses' : 'bosses-extra') : e.elite ? 'guardians' : alt ? 'leap' : 'spirits';
+    const index = e.boss
+      ? (m < 3 ? (alt ? 3 : 0) + m : (alt ? 5 : 0) + (m - 3))
+      : e.elite ? (alt ? 3 : 0) + (m % 3) : e.kind;
     let size = e.size;
     const floaty = e.kind === 3 || ((e.boss || e.elite) && m === 2);
     const frozen = e.ice > 0;
@@ -681,7 +686,9 @@ export class Painter {
     } else if (f.kind === 'shade') {
       c.globalAlpha = remain * 0.75;
       const e = f.op;
-      this.sprite(e.boss ? 'bosses' : e.elite ? 'guardians' : 'spirits', e.boss || e.elite ? run.area : e.kind, -e.face * z * 14, e.size * 0.32 + z * 8, e.size, e.face, remain * 0.28);
+      const sSheet = e.boss ? (run.area < 3 ? 'bosses' : 'bosses-extra') : e.elite ? 'guardians' : 'spirits';
+      const sIdx = e.boss ? (run.area < 3 ? run.area : run.area - 3) : e.elite ? (run.area % 3) : e.kind;
+      this.sprite(sSheet, sIdx, -e.face * z * 14, e.size * 0.32 + z * 8, e.size, e.face, remain * 0.28);
     } else if (f.kind === 'dashSmoke') {
       c.globalAlpha = remain * 0.55;
       this.glow(0, 0, f.r * 1.8, f.color);
